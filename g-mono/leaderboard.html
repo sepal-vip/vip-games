@@ -265,6 +265,7 @@
                 const stats = {};
                 snapshot.forEach(docSnap => {
                     const game = docSnap.data();
+                    if (game.status === 'claimed') return; // Skip staged/unrecorded games
                     const players = game.players || [];
                     const memberCount = players.filter(p => p.isMember !== false && !p.isGuest).length;
                     if (memberCount <= 2) return;

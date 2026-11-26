@@ -150,6 +150,7 @@
                 rawMatches = [];
                 snapshot.forEach(docSnap => {
                     const data = docSnap.data();
+                    if (data.status === 'claimed') return; // Skip staged/unrecorded games
                     const players = data.players || [];
                     const memberCount = players.filter(p => p.isMember !== false && !p.isGuest).length;
                     const dateParsed = parseDate(data.date || docSnap.id.substring(0, 10));

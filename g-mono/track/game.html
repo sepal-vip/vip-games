@@ -18,18 +18,44 @@
     <style>
         body { font-family: 'Google Sans', sans-serif; }
         .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 4px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 4px; }
         .log-highlight-action { color: #f59e0b; font-weight: 800; }
         .log-highlight-money { color: #10b981; font-weight: 900; }
-        .log-highlight-prop { color: #38bdf8; font-weight: 700; }
-        .log-highlight-player { color: #e2e8f0; font-weight: 700; }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
 
+    <!-- Floating Alert Stack -->
     <div id="popupStackContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Device Mode Selection Modal (Shown on Tablet/PC if not saved) -->
+    <div id="deviceModeModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-amber-500/30 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
+                <span class="material-icons text-2xl">devices</span>
+            </div>
+            <div>
+                <h2 class="text-lg font-black text-white">Choose Interface Mode</h2>
+                <p class="text-xs text-slate-400 mt-1">Select the layout optimized for your current screen and controls.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                <button type="button" id="btnChooseTabletMode" class="p-4 rounded-2xl bg-slate-900 hover:bg-amber-500/15 border border-slate-700 hover:border-amber-500 transition space-y-1.5">
+                    <div class="flex items-center gap-2 text-amber-400 font-black text-sm">
+                        <span class="material-icons text-lg">tablet_mac</span> Tablet Mode
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-snug">Full-height step-by-step touch survey on the left + live standings &amp; logs on the side.</p>
+                </button>
+                <button type="button" id="btnChoosePcMode" class="p-4 rounded-2xl bg-slate-900 hover:bg-sky-500/15 border border-slate-700 hover:border-sky-500 transition space-y-1.5">
+                    <div class="flex items-center gap-2 text-sky-400 font-black text-sm">
+                        <span class="material-icons text-lg">computer</span> PC Mode
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-snug">Complete desktop dashboard with keyboard-only hotkeys (1-6 dice, arrows, B/R/H/L/G, Enter).</p>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Top Navigation Header -->
     <nav class="glass-panel sticky top-0 z-40">
@@ -45,46 +71,27 @@
                 <span id="userRoleBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400 truncate max-w-[100px] sm:max-w-none">
                     Assigning...
                 </span>
-                <span id="userStatusBadge" class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full border bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800">
-                    Connecting...
-                </span>
-
+                <button type="button" id="btnSwitchMode" class="px-2 py-1 rounded-xl bg-white/40 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[10px] font-bold text-slate-300 hover:text-amber-400 transition flex items-center gap-1" title="Switch Layout Mode">
+                    <span class="material-icons text-xs">tune</span>
+                    <span id="currentModeLabel">Mode</span>
+                </button>
+                <a id="btnOpenTtgLink" href="#" class="hidden sm:flex px-2.5 py-1 bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-400 font-bold rounded-xl text-xs transition items-center gap-1">
+                    <span class="material-icons text-xs">terminal</span> TTG
+                </a>
                 <div class="hidden md:flex items-center gap-1.5">
-                    <button id="btnOpenShareModal" class="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold rounded-xl text-xs transition flex items-center gap-1">
+                    <button type="button" id="btnOpenShareModal" class="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold rounded-xl text-xs transition flex items-center gap-1">
                         <span class="material-icons text-xs">qr_code_2</span> Share
                     </button>
                     <a href="archive.html" class="px-2.5 py-1 bg-white/40 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-300 rounded-xl hover:text-amber-500 transition flex items-center gap-1">
                         <span class="material-icons text-xs">inventory_2</span> Archives
                     </a>
-                    <button id="btnOpenEndGameModal" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1">
+                    <button type="button" id="btnOpenEndGameModal" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1">
                         <span class="material-icons text-xs">stop_circle</span> End
                     </button>
                 </div>
-
-                <button id="themeToggle" class="p-1.5 text-slate-400 hover:text-amber-500 transition-colors">
+                <button type="button" id="themeToggle" class="p-1.5 text-slate-400 hover:text-amber-500 transition-colors">
                     <span class="material-icons text-base" id="themeIcon">light_mode</span>
                 </button>
-
-                <div class="relative md:hidden">
-                    <button id="btnMobileMenuToggle" class="p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-300 hover:text-white transition">
-                        <span class="material-icons text-base block">more_vert</span>
-                    </button>
-                    <div id="mobileMenuDropdown" class="hidden absolute right-0 mt-2 w-44 glass-panel bg-slate-950/95 border border-slate-800 rounded-2xl shadow-2xl p-1.5 space-y-1 z-50 text-xs font-bold">
-                        <button id="btnMobileShare" class="w-full px-3 py-2 text-left rounded-xl hover:bg-amber-500/10 text-amber-400 flex items-center gap-2 transition">
-                            <span class="material-icons text-sm">qr_code_2</span> Share Room / QR
-                        </button>
-                        <a href="archive.html" class="w-full px-3 py-2 text-left rounded-xl hover:bg-slate-800 text-slate-300 flex items-center gap-2 transition block">
-                            <span class="material-icons text-sm">inventory_2</span> Saved & Archives
-                        </a>
-                        <button id="btnMobileEndGame" class="w-full px-3 py-2 text-left rounded-xl hover:bg-rose-500/10 text-rose-400 flex items-center gap-2 transition">
-                            <span class="material-icons text-sm">stop_circle</span> End Game
-                        </button>
-                        <a href="../tracker.html" class="w-full px-3 py-2 text-left rounded-xl hover:bg-slate-800 text-slate-400 flex items-center gap-2 transition block border-t border-slate-800 pt-2">
-                            <span class="material-icons text-sm">logout</span> Exit Table
-                        </a>
-                    </div>
-                </div>
-
                 <a href="../tracker.html" class="hidden md:block p-1.5 text-slate-400 hover:text-rose-500 transition" title="Exit Table">
                     <span class="material-icons text-base">logout</span>
                 </a>
@@ -92,16 +99,294 @@
         </div>
     </nav>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6 relative z-10">
+    <!-- ===================================================================== -->
+    <!-- SHELL 1: PHONE FULL-SCREEN SURVEY & TABLET SPLIT-SCREEN SURVEY        -->
+    <!-- ===================================================================== -->
+    <div id="touchSurveyShell" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-5 relative z-10">
+        <div id="touchLayoutGrid" class="grid grid-cols-1 gap-4 h-full">
+            <!-- LEFT / MAIN SURVEY WIZARD -->
+            <div id="surveyWizardPane" class="glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl border border-amber-500/30 flex flex-col justify-between min-h-[calc(100dvh-5.2rem)]">
+                <!-- Survey Progress Top Bar -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span id="surveyStepBadge" class="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                                Step 1 of 3
+                            </span>
+                            <span id="surveyActivePlayerPill" class="hidden text-xs font-black text-white bg-slate-900 px-2.5 py-1 rounded-full border border-slate-700">
+                                Player
+                            </span>
+                        </div>
+                        <button type="button" id="btnSurveyBack" class="hidden px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white flex items-center gap-1">
+                            <span class="material-icons text-sm">arrow_back</span> Back
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <div id="progSeg1" class="h-1.5 rounded-full bg-amber-500 transition-all"></div>
+                        <div id="progSeg2" class="h-1.5 rounded-full bg-slate-800 transition-all"></div>
+                        <div id="progSeg3" class="h-1.5 rounded-full bg-slate-800 transition-all"></div>
+                    </div>
+                </div>
+
+                <!-- STEP 1: SELECT PLAYER -->
+                <div id="surveyStep1" class="flex-1 flex flex-col justify-center py-4 space-y-4">
+                    <div class="text-center space-y-1">
+                        <h1 class="text-xl sm:text-2xl font-black text-white">Who is taking this turn?</h1>
+                        <p class="text-xs text-slate-400">Tap a player below to start their roll or action</p>
+                    </div>
+                    <div id="surveyPlayerButtons" class="grid grid-cols-1 gap-2.5 max-h-[55dvh] overflow-y-auto custom-scroll pr-1"></div>
+                </div>
+
+                <!-- STEP 2: ROLL DICE OR SKIP TO ACTION -->
+                <div id="surveyStep2" class="hidden flex-1 flex flex-col justify-between py-4 space-y-4">
+                    <div class="text-center space-y-1">
+                        <h2 id="surveyStep2Title" class="text-lg sm:text-xl font-black text-white">Tap Die 1</h2>
+                        <p id="surveyStep2Sub" class="text-xs text-slate-400">Select the first die value (1–6)</p>
+                    </div>
+
+                    <!-- Jail Alert Banner inside Survey -->
+                    <div id="svJailBanner" class="hidden p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-rose-300">Player is in Jail (Roll doubles or pay bail)</span>
+                        <button type="button" id="btnSvPayBail" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs shrink-0">
+                            Pay $100 Bail
+                        </button>
+                    </div>
+
+                    <!-- Rolled Values Readout -->
+                    <div class="flex items-center justify-center gap-3 font-mono">
+                        <div id="svDie1" class="w-14 h-14 rounded-2xl border-2 border-amber-500 bg-amber-500/15 flex items-center justify-center text-2xl font-black text-white">-</div>
+                        <span class="text-slate-500 font-black text-xl">+</span>
+                        <div id="svDie2" class="w-14 h-14 rounded-2xl border-2 border-slate-700 bg-slate-900 flex items-center justify-center text-2xl font-black text-white">-</div>
+                        <div id="svSpeedWrap" class="hidden flex items-center gap-2">
+                            <span class="text-amber-500 font-black text-xl">+</span>
+                            <div id="svDieSpeed" class="px-3 h-14 rounded-2xl border-2 border-amber-500/60 bg-amber-500/20 flex items-center justify-center text-sm font-black text-amber-300">-</div>
+                        </div>
+                        <button type="button" id="btnSvResetDice" class="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-rose-400" title="Reset Dice">
+                            <span class="material-icons text-lg">refresh</span>
+                        </button>
+                    </div>
+
+                    <!-- Large Thumb-Friendly 1-6 Keypad -->
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="1">1</button>
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="2">2</button>
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="3">3</button>
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="4">4</button>
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="5">5</button>
+                        <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="6">6</button>
+                    </div>
+
+                    <!-- Speed Die Pad (Shown when Speed Die unlocked) -->
+                    <div id="svSpeedPad" class="hidden grid grid-cols-5 gap-2 pt-1">
+                        <button type="button" class="sv-speed-btn py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-black text-xs" data-val="1">1</button>
+                        <button type="button" class="sv-speed-btn py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-black text-xs" data-val="2">2</button>
+                        <button type="button" class="sv-speed-btn py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-black text-xs" data-val="3">3</button>
+                        <button type="button" class="sv-speed-btn py-3 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 font-black text-xs" data-val="bus">Bus</button>
+                        <button type="button" class="sv-speed-btn py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-black text-xs" data-val="mr_m">Mr. M</button>
+                    </div>
+
+                    <!-- Skip Roll Shortcuts -->
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
+                        <button type="button" data-skip-action="build" class="sv-skip-btn py-3 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-amber-400 hover:border-amber-500">Build Houses</button>
+                        <button type="button" data-skip-action="loan" class="sv-skip-btn py-3 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-sky-400 hover:border-sky-500">Take Loan</button>
+                        <button type="button" data-skip-action="manual" class="sv-skip-btn py-3 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-emerald-400 hover:border-emerald-500">Other Action</button>
+                    </div>
+                </div>
+
+                <!-- STEP 3: SMART LANDING / SETTLEMENT CONFIRMATION -->
+                <div id="surveyStep3" class="hidden flex-1 flex flex-col justify-between py-4 space-y-4">
+                    <div class="space-y-3">
+                        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
+                            <span id="svLandingBadge" class="text-[10px] font-black uppercase tracking-wider text-amber-400">Current Tile</span>
+                            <h2 id="svLandingTitle" class="text-lg font-black text-white">Go</h2>
+                        </div>
+
+                        <!-- Smart Quick Choice Buttons -->
+                        <div id="svQuickChoices" class="grid grid-cols-1 gap-2"></div>
+
+                        <!-- Adjustable Action Controls -->
+                        <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Action Type</label>
+                                <select id="svActionSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white">
+                                    <option value="none">No Payment / End Turn</option>
+                                    <option value="buy">Buy Property</option>
+                                    <option value="rent">Pay Rent</option>
+                                    <option value="build">Build Houses / Motel / Hotel</option>
+                                    <option value="loan">Take Bank Loan</option>
+                                    <option value="repay">Repay Bank Loan</option>
+                                    <option value="player_loan">Borrow Loan From Player</option>
+                                    <option value="repay_player_loan">Repay Player Loan</option>
+                                    <option value="salary">Collect Salary ($200)</option>
+                                    <option value="collect">Collect Chance / Community</option>
+                                    <option value="pay_chance">Pay Tax / Card Fee</option>
+                                    <option value="collect_all">Collect $10 From All</option>
+                                    <option value="repairs">Pay Repairs Tax</option>
+                                </select>
+                            </div>
+
+                            <div id="svPropRow" class="hidden">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Property</label>
+                                <select id="svPropSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white"></select>
+                            </div>
+
+                            <div id="svLevelRow" class="hidden">
+                                <label class="block text-[10px] font-bold text-amber-400 uppercase mb-1">Upgrade Level</label>
+                                <select id="svLevelSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-amber-400">
+                                    <option value="1">1 House</option>
+                                    <option value="2">2 Houses</option>
+                                    <option value="2.5">2.5 Motel</option>
+                                    <option value="3">3 Houses</option>
+                                    <option value="4">4 Houses</option>
+                                    <option value="5" selected>5 Hotel</option>
+                                </select>
+                            </div>
+
+                            <div id="svTargetPlayerRow" class="hidden">
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target Player</label>
+                                <select id="svTargetPlayerSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-xs font-bold text-white"></select>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 items-end">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Amount ($)</label>
+                                    <input type="number" id="svAmountInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-mono font-black text-amber-400" value="0">
+                                </div>
+                                <label class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="svSplitToggle" class="accent-amber-500">
+                                    <span>Split Cash/Loan</span>
+                                </label>
+                            </div>
+
+                            <div id="svSplitBox" class="hidden grid grid-cols-2 gap-2 pt-1">
+                                <div>
+                                    <label class="block text-[9px] font-bold text-emerald-400 uppercase mb-1">Cash Paid</label>
+                                    <input type="number" id="svSplitCash" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-mono text-emerald-400" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-bold text-rose-400 uppercase mb-1">Added Loan</label>
+                                    <input type="number" id="svSplitLoan" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-mono text-rose-400" value="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnSvCommit" class="w-full py-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-2xl text-sm shadow-lg shadow-amber-500/20 flex items-center justify-center gap-1.5">
+                        <span class="material-icons text-base">check_circle</span> Confirm &amp; Next Player
+                    </button>
+                </div>
+
+                <!-- Bottom Survey Footer Spacer -->
+                <div class="pt-2 text-[10px] text-slate-500 font-mono flex items-center justify-between">
+                    <span>Touch Survey Mode</span>
+                    <span class="pr-14">Tap corner button for menu</span>
+                </div>
+            </div>
+
+            <!-- RIGHT PANE (VISIBLE ONLY IN TABLET MODE): LIVE ROSTER & LEDGER -->
+            <div id="tabletSideTelemetryPane" class="hidden flex-col gap-4 h-[calc(100dvh-5.2rem)]">
+                <div class="glass-panel rounded-3xl p-4 shadow-xl flex-1 flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+                        <span class="text-xs font-black uppercase tracking-wider text-white">Live Standings</span>
+                        <span id="tabSidePlayerCount" class="text-[10px] font-mono text-slate-400">0 Players</span>
+                    </div>
+                    <div id="tabSideRosterList" class="space-y-2 overflow-y-auto custom-scroll flex-1 pr-1"></div>
+                </div>
+
+                <div class="glass-panel rounded-3xl p-4 shadow-xl flex-1 flex flex-col overflow-hidden">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+                        <span class="text-xs font-black uppercase tracking-wider text-white">Live Ledger</span>
+                        <span class="text-[10px] font-mono text-emerald-400">Real-Time</span>
+                    </div>
+                    <div id="tabSideLogsList" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 font-mono text-[11px] pr-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHONE / TABLET CORNER CIRCLE MENU BUTTON -->
+    <button type="button" id="cornerFabBtn" class="hidden fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-2xl shadow-amber-500/30 flex items-center justify-center transition active:scale-90 border-2 border-amber-300" title="Open Table Menu">
+        <span class="material-icons text-2xl">apps</span>
+    </button>
+
+    <!-- CORNER MENU DRAWER MODAL (FOR PHONE & TABLET) -->
+    <div id="cornerDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-slate-800 max-h-[85dvh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                    <span class="material-icons text-amber-500 text-base">dashboard</span> Table Hub &amp; Live Data
+                </h3>
+                <button type="button" id="btnCloseCornerDrawer" class="p-1 text-slate-400 hover:text-white">
+                    <span class="material-icons text-lg">close</span>
+                </button>
+            </div>
+
+            <!-- Quick Drawer Actions -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
+                <a id="drawerTtgLink" href="#" class="p-3 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center gap-2">
+                    <span class="material-icons text-base">terminal</span> TTG Compiler
+                </a>
+                <button type="button" id="btnDrawerShare" class="p-3 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 flex items-center gap-2">
+                    <span class="material-icons text-base">qr_code_2</span> Share QR
+                </button>
+                <button type="button" id="btnDrawerProps" class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
+                    <span class="material-icons text-base">domain</span> View Deeds
+                </button>
+                <button type="button" id="btnDrawerAdmin" class="p-3 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-300 flex items-center gap-2">
+                    <span class="material-icons text-base">admin_panel_settings</span> Override
+                </button>
+                <a href="archive.html" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-2">
+                    <span class="material-icons text-base">inventory_2</span> Archives
+                </a>
+                <button type="button" id="btnDrawerEndGame" class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center gap-2">
+                    <span class="material-icons text-base">stop_circle</span> End / Save
+                </button>
+            </div>
+
+            <!-- Live Roster & Logs inside Drawer -->
+            <div class="overflow-y-auto custom-scroll space-y-4 pr-1 flex-1">
+                <div class="space-y-2">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Players &amp; Balances</span>
+                    <div id="drawerRosterList" class="space-y-2"></div>
+                </div>
+                <div class="space-y-2">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Recent Ledger Logs</span>
+                    <div id="drawerLogsList" class="space-y-1.5 font-mono text-[11px]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SHELL 2: PC FULL DASHBOARD + KEYBOARD-ONLY SHORTCUTS                  -->
+    <!-- ===================================================================== -->
+    <main id="pcDashboardShell" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6 relative z-10">
+        <!-- Keyboard Shortcut Cheat Bar -->
+        <div class="glass-panel rounded-2xl px-4 py-2.5 border border-sky-500/30 bg-sky-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <div class="flex items-center gap-1.5 font-bold text-sky-400">
+                <span class="material-icons text-sm">keyboard</span> Keyboard Mode Active
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-slate-300 font-mono text-[10px]">
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">1-6</kbd> Roll Dice</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">←/→</kbd> Switch Player</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">B</kbd> Buy</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">R</kbd> Rent</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">H</kbd> Build</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">L</kbd> Loan</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">G</kbd> +$200 GO</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">Enter</kbd> Commit</span>
+                <span><kbd class="px-1.5 py-0.5 bg-slate-900 border border-slate-700 rounded">Esc</kbd> Reset</span>
+            </div>
+        </div>
+
         <!-- Top Metrics Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="glass-panel rounded-2xl p-4 text-center space-y-0.5 shadow-sm">
-                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">My Liquid Cash</span>
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Active Player Cash</span>
                 <div id="statMyCash" class="text-xl font-black text-emerald-500 font-mono">$0</div>
             </div>
             <div class="glass-panel rounded-2xl p-4 text-center space-y-0.5 shadow-sm">
-                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">My Total Loans</span>
+                <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Active Player Loans</span>
                 <div id="statMyLoans" class="text-xl font-black text-rose-500 font-mono">$0</div>
             </div>
             <div class="glass-panel rounded-2xl p-4 text-center space-y-0.5 shadow-sm cursor-pointer hover:border-sky-500 transition" id="boxMyProps" title="Click to view owned deeds">
@@ -117,115 +402,105 @@
             </div>
         </div>
 
+        <!-- Quick-Tap / Keyboard Dice Keypad -->
         <div class="glass-panel rounded-3xl p-5 shadow-xl border border-amber-500/30 space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
-                <span class="material-icons text-lg">casino</span>
-            </div>
-            <div>
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Quick-Tap Dice Keypad</h2>
-                <span id="turnPlayerStatus" class="text-[10px] text-slate-400">Select player and tap dice values</span>
-            </div>
-        </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
+                        <span class="material-icons text-lg">casino</span>
+                    </div>
+                    <div>
+                        <h2 class="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">Dice Keypad</h2>
+                        <span id="turnPlayerStatus" class="text-[10px] text-slate-400">Press 1-6 or click dice values</span>
+                    </div>
+                </div>
 
-        <div class="flex items-center gap-2">
-            <!-- Speed Die Purchase / Status Toggle -->
-            <button type="button" id="btnTogglePlayerSpeedDie" class="px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400">
-                <span class="material-icons text-[12px]">speed</span>
-                <span id="speedDieStatusLabel">Speed Die: Locked ($1000)</span>
-            </button>
-            <div id="jailStatusIndicator" class="hidden px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/30">
-                In Jail
-            </div>
-            <button id="btnPayJailBail" class="hidden py-1 px-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-[10px] transition shadow-sm">
-                Pay $100 Bail
-            </button>
-        </div>
-    </div>
-
-            <!-- Active Dice Values Display -->
-    <div class="flex items-center justify-between gap-2 bg-white/40 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-        <div class="flex items-center gap-2">
-            <label class="text-[10px] font-bold text-slate-400 uppercase">Roller:</label>
-            <select id="dicePlayerSelect" class="bg-transparent font-bold text-xs text-amber-500 focus:outline-none"></select>
-        </div>
-
-        <div class="flex items-center gap-2 font-mono">
-            <div id="slotDie1" class="w-9 h-9 rounded-xl border-2 border-amber-500/40 bg-amber-500/10 flex items-center justify-center font-black text-sm text-slate-100">
-                -
-            </div>
-            <span class="text-slate-500 font-bold">+</span>
-            <div id="slotDie2" class="w-9 h-9 rounded-xl border-2 border-slate-700 bg-slate-800/40 flex items-center justify-center font-black text-sm text-slate-100">
-                -
-            </div>
-            <div id="slotSpeedDieWrap" class="hidden items-center gap-1">
-                <span class="text-amber-500 font-bold">+</span>
-                <div id="slotDieSpeed" class="px-2.5 h-9 rounded-xl border-2 border-amber-500/60 bg-amber-500/20 flex items-center justify-center font-black text-xs text-amber-400">
-                    -
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btnTogglePlayerSpeedDie" class="px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400">
+                        <span class="material-icons text-[12px]">speed</span>
+                        <span id="speedDieStatusLabel">Unlock Speed Die ($1000)</span>
+                    </button>
+                    <div id="jailStatusIndicator" class="hidden px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/30">
+                        In Jail
+                    </div>
+                    <button type="button" id="btnPayJailBail" class="hidden py-1 px-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-[10px] transition shadow-sm">
+                        Pay $100 Bail
+                    </button>
                 </div>
             </div>
-            <button id="btnResetKeypadRoll" class="p-1 text-slate-500 hover:text-rose-400 transition ml-2" title="Reset Numpad">
-                <span class="material-icons text-base">refresh</span>
-            </button>
-        </div>
-    </div>
 
-    <!-- Step 1 & 2: Primary Numbers Keypad (1 - 6) -->
-    <div id="numpadStandardSection" class="space-y-1.5">
-        <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold px-1">
-            <span id="numpadInstructionLabel">Tap number for DIE 1</span>
-            <span class="font-mono text-slate-500">Step 1 of 2</span>
-        </div>
-        <div class="grid grid-cols-6 gap-2">
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="1">1</button>
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="2">2</button>
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="3">3</button>
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="4">4</button>
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="5">5</button>
-            <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="6">6</button>
-        </div>
-    </div>
+            <div class="flex items-center justify-between gap-2 bg-white/40 dark:bg-slate-900/60 p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                    <label class="text-[10px] font-bold text-slate-400 uppercase">Roller:</label>
+                    <select id="dicePlayerSelect" class="bg-transparent font-bold text-xs text-amber-500 focus:outline-none"></select>
+                </div>
 
-    <!-- Step 3: Speed Die Keypad (Visible only if player unlocked it) -->
-    <div id="numpadSpeedSection" class="hidden space-y-1.5 pt-1 border-t border-slate-800">
-        <div class="flex justify-between items-center text-[10px] text-amber-400 font-bold px-1">
-            <span>Tap Speed Die Value</span>
-            <span class="font-mono text-amber-500/60">Speed Die Active</span>
-        </div>
-        <div class="grid grid-cols-5 gap-2">
-            <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="1">1</button>
-            <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="2">2</button>
-            <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="3">3</button>
-            <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-sky-400 font-black text-xs hover:bg-sky-500 hover:text-slate-950 transition active:scale-95" data-val="bus">Bus</button>
-            <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-black text-xs hover:bg-rose-500 hover:text-white transition active:scale-95" data-val="mr_m">Mr. M</button>
-        </div>
-    </div>
+                <div class="flex items-center gap-2 font-mono">
+                    <div id="slotDie1" class="w-9 h-9 rounded-xl border-2 border-amber-500/40 bg-amber-500/10 flex items-center justify-center font-black text-sm text-slate-100">-</div>
+                    <span class="text-slate-500 font-bold">+</span>
+                    <div id="slotDie2" class="w-9 h-9 rounded-xl border-2 border-slate-700 bg-slate-800/40 flex items-center justify-center font-black text-sm text-slate-100">-</div>
+                    <div id="slotSpeedDieWrap" class="hidden items-center gap-1">
+                        <span class="text-amber-500 font-bold">+</span>
+                        <div id="slotDieSpeed" class="px-2.5 h-9 rounded-xl border-2 border-amber-500/60 bg-amber-500/20 flex items-center justify-center font-black text-xs text-amber-400">-</div>
+                    </div>
+                    <button type="button" id="btnResetKeypadRoll" class="p-1 text-slate-500 hover:text-rose-400 transition ml-2" title="Reset Numpad">
+                        <span class="material-icons text-base">refresh</span>
+                    </button>
+                </div>
+            </div>
 
-    <!-- Board Position Info & Direct Jump Override -->
-    <div class="flex items-center justify-between text-[11px] pt-1 text-slate-400 border-t border-slate-200/40 dark:border-slate-800/40">
-        <div class="flex items-center gap-1.5">
-            <span>Tile:</span>
-            <select id="manualTileSelect" class="bg-transparent border-b border-dashed border-slate-400 text-slate-200 font-bold text-xs focus:outline-none py-0.5"></select>
+            <div id="numpadStandardSection" class="space-y-1.5">
+                <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold px-1">
+                    <span id="numpadInstructionLabel">Tap or press 1-6 for DIE 1</span>
+                    <span class="font-mono text-slate-500">Step 1 of 2</span>
+                </div>
+                <div class="grid grid-cols-6 gap-2">
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="1">1</button>
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="2">2</button>
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="3">3</button>
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="4">4</button>
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="5">5</button>
+                    <button type="button" class="btn-dice-val py-3 rounded-2xl bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-black font-mono hover:border-amber-500 hover:bg-amber-500/10 transition active:scale-95" data-val="6">6</button>
+                </div>
+            </div>
+
+            <div id="numpadSpeedSection" class="hidden space-y-1.5 pt-1 border-t border-slate-800">
+                <div class="flex justify-between items-center text-[10px] text-amber-400 font-bold px-1">
+                    <span>Tap Speed Die Value</span>
+                    <span class="font-mono text-amber-500/60">Speed Die Active</span>
+                </div>
+                <div class="grid grid-cols-5 gap-2">
+                    <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="1">1</button>
+                    <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="2">2</button>
+                    <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono font-black text-xs hover:bg-amber-500 hover:text-slate-950 transition active:scale-95" data-val="3">3</button>
+                    <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-sky-400 font-black text-xs hover:bg-sky-500 hover:text-slate-950 transition active:scale-95" data-val="bus">Bus</button>
+                    <button type="button" class="btn-speed-val py-2.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-black text-xs hover:bg-rose-500 hover:text-white transition active:scale-95" data-val="mr_m">Mr. M</button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] pt-1 text-slate-400 border-t border-slate-200/40 dark:border-slate-800/40">
+                <div class="flex items-center gap-1.5">
+                    <span>Tile:</span>
+                    <select id="manualTileSelect" class="bg-transparent border-b border-dashed border-slate-400 text-slate-200 font-bold text-xs focus:outline-none py-0.5"></select>
+                </div>
+                <span id="tileCategoryBadge" class="font-mono text-[10px] text-amber-500 font-bold">0: GO</span>
+            </div>
         </div>
-        <span id="tileCategoryBadge" class="font-mono text-[10px] text-amber-500 font-bold">START: GO ($200)</span>
-    </div>
-</div>
-        <!-- ACTION LOGGING CARD (AUTO-PREFILLED) -->
+
+        <!-- Action Logging Card -->
         <div id="transactionControlCard" class="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
             <div class="flex flex-wrap items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 gap-2">
                 <div class="flex items-center gap-2">
                     <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-1.5">
                         <span class="material-icons text-amber-500 text-sm">bolt</span> Action Settlement Engine
                     </h2>
-                    <!-- Split Payment Toggle -->
                     <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 bg-white/40 dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
                         <input type="checkbox" id="splitLoanPaymentToggle" class="accent-amber-500 rounded">
                         <span>Split Out-of-Pocket / Loan</span>
                     </label>
                 </div>
-                <button id="btnOpenAdminOverride" class="hidden text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30 hover:bg-amber-500 hover:text-slate-950 transition">
-                    God Mode / Admin Panel
+                <button type="button" id="btnOpenAdminOverride" class="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30 hover:bg-amber-500 hover:text-slate-950 transition">
+                    Admin Override
                 </button>
             </div>
 
@@ -282,7 +557,6 @@
                 </div>
             </div>
 
-            <!-- Split Loan Details (Optional) -->
             <div id="splitPaymentRow" class="hidden p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pay Liquid Out-Of-Pocket</label>
@@ -294,8 +568,8 @@
                 </div>
             </div>
 
-            <button id="btnSubmitTx" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition shadow-md shadow-amber-500/20 flex items-center justify-center gap-1">
-                <span class="material-icons text-sm">check_circle</span> Commit Action to Ledger
+            <button type="button" id="btnSubmitTx" class="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition shadow-md shadow-amber-500/20 flex items-center justify-center gap-1">
+                <span class="material-icons text-sm">check_circle</span> Commit Action to Ledger (Enter)
             </button>
         </div>
 
@@ -319,10 +593,12 @@
         </div>
     </main>
 
-    <!-- BUS TRAVEL OPTION MODAL -->
+    <!-- ===================================================================== -->
+    <!-- SHARED MODALS (BUS, CARDS, SHARE QR, DEEDS, END GAME, ADMIN)          -->
+    <!-- ===================================================================== -->
     <div id="busOptionsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-sky-500/30">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
                 <h3 class="text-xs font-black text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
                     <span class="material-icons text-sm">directions_bus</span> Speed Die Bus Ticket Choices
                 </h3>
@@ -335,45 +611,33 @@
         </div>
     </div>
 
-    <!-- COMMUNITY / CHANCE INTERACTIVE MODAL -->
     <div id="communityCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-amber-500/40 text-center">
+            <div class="flex justify-end">
+                <button type="button" id="btnCloseCardModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
+            </div>
             <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
                 <span class="material-icons text-2xl">help_outline</span>
             </div>
             <h3 id="cardModalTitle" class="text-sm font-black text-slate-100 uppercase tracking-wider">Community Chest Landed</h3>
-            <p class="text-xs text-slate-400">Choose the card instruction to auto-apply to the ledger:</p>
-
+            <p class="text-xs text-slate-400">Choose the card instruction:</p>
             <div class="space-y-2 text-xs font-bold">
-                <button id="btnCardSalary" class="w-full py-2.5 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 rounded-xl transition">
-                    Bank Dividend / Prize (+$100)
-                </button>
-                <button id="btnCardPayFee" class="w-full py-2.5 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 rounded-xl transition">
-                    Doctor / School Fee (-$50)
-                </button>
-                <button id="btnCardBirthday" class="w-full py-2.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-xl transition">
-                    It's Your Birthday! Collect $10 From Each
-                </button>
-                <button id="btnCardRepairsA" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">
-                    Repairs: $100/Hotel, $20/House
-                </button>
-                <button id="btnCardRepairsB" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">
-                    Repairs: $115/Hotel, $23/House
-                </button>
+                <button type="button" id="btnCardSalary" class="w-full py-2.5 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 rounded-xl transition">Bank Dividend / Prize (+$100)</button>
+                <button type="button" id="btnCardPayFee" class="w-full py-2.5 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 rounded-xl transition">Doctor / School Fee (-$50)</button>
+                <button type="button" id="btnCardBirthday" class="w-full py-2.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-xl transition">Birthday! Collect $10 From Each</button>
+                <button type="button" id="btnCardRepairsA" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $100/Hotel, $20/House</button>
+                <button type="button" id="btnCardRepairsB" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $115/Hotel, $23/House</button>
             </div>
         </div>
     </div>
 
-    <!-- Modals for Share, Deeds, Admin, End Game -->
     <div id="shareRoomModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-5 shadow-2xl border border-amber-500/30 text-center">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 class="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
                     <span class="material-icons text-amber-500 text-base">qr_code_2</span> Share Table Room
                 </h3>
-                <button type="button" id="btnCloseShareModal" class="text-slate-400 hover:text-white">
-                    <span class="material-icons text-base">close</span>
-                </button>
+                <button type="button" id="btnCloseShareModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
             <div>
                 <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider block mb-1">Room Code</span>
@@ -383,76 +647,69 @@
                 <div id="qrCodeContainer"></div>
             </div>
             <div class="space-y-2 pt-1">
-                <button id="btnCopyRoomLink" class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+                <button type="button" id="btnCopyRoomLink" class="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
                     <span class="material-icons text-sm">link</span> Copy Direct Link
                 </button>
-                <button id="btnCopyShareText" class="w-full py-2.5 bg-white/50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs hover:text-white transition flex items-center justify-center gap-1.5">
+                <button type="button" id="btnCopyShareText" class="w-full py-2.5 bg-slate-900 border border-slate-800 text-slate-300 font-bold rounded-xl text-xs hover:text-white transition flex items-center justify-center gap-1.5">
                     <span class="material-icons text-sm">content_copy</span> Copy Share Message
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Properties Inspector Modal -->
     <div id="propsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                    <h3 id="propsModalTitle" class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <h3 id="propsModalTitle" class="text-sm font-bold text-white flex items-center gap-1.5">
                         <span class="material-icons text-sky-500 text-base">domain</span> Player Properties Portfolio
                     </h3>
-                    <p id="propsModalSubtitle" class="text-[11px] text-slate-500">Deed cards and current building levels</p>
+                    <p class="text-[11px] text-slate-500">Deed cards and current building levels</p>
                 </div>
-                <button type="button" id="btnClosePropsModal" class="text-slate-400 hover:text-white">
-                    <span class="material-icons text-base">close</span>
-                </button>
+                <button type="button" id="btnClosePropsModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
             <div id="propsListContainer" class="space-y-2 max-h-80 overflow-y-auto custom-scroll pr-1"></div>
         </div>
     </div>
 
-    <!-- End Game Modal -->
     <div id="endGameModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-rose-500/30">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 class="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-2">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
                     <span class="material-icons text-rose-500 text-base">sports_score</span> Finish or Pause Session
                 </h3>
-                <button type="button" id="btnCloseEndGameModal" class="text-slate-400 hover:text-white">
-                    <span class="material-icons text-base">close</span>
-                </button>
+                <button type="button" id="btnCloseEndGameModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
-            <div class="p-4 rounded-2xl border bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 space-y-2">
-                <span class="text-xs font-bold text-slate-900 dark:text-white block">Option A: Official Match Settlement</span>
-                <input type="text" id="endGameVenueInput" value="Living Room" class="w-full bg-white/50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs">
-                <button id="btnEndAndRecord" class="w-full mt-2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs">
+            <div class="p-4 rounded-2xl border bg-slate-900 border-slate-800 space-y-2">
+                <span class="text-xs font-bold text-white block">Option A: Official Match Settlement</span>
+                <input type="text" id="endGameVenueInput" value="Living Room" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white">
+                <button type="button" id="btnEndAndRecord" class="w-full mt-2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs">
                     Settle &amp; Record Official Match
                 </button>
             </div>
-            <div class="p-4 rounded-2xl border bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 space-y-2">
-                <span class="text-xs font-bold text-slate-900 dark:text-white block">Option B: Save for Later</span>
-                <button id="btnSaveForLater" class="w-full mt-2 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">
+            <div class="p-4 rounded-2xl border bg-slate-900 border-slate-800 space-y-2">
+                <span class="text-xs font-bold text-white block">Option B: Save for Later</span>
+                <button type="button" id="btnSaveForLater" class="w-full mt-2 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">
                     Save &amp; Pause Session
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Admin Modal -->
     <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-                <h3 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Force Admin Override</h3>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Force Admin Override</h3>
                 <button type="button" id="btnCloseAdminModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
             <div class="space-y-3">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target Player</label>
-                    <select id="adminPlayerSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs"></select>
+                    <select id="adminPlayerSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select>
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Assign Role</label>
-                    <select id="adminRoleSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                    <select id="adminRoleSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
                         <option value="Player">Standard Player</option>
                         <option value="Banker">Banker</option>
                         <option value="Builder">Builder</option>
@@ -461,27 +718,25 @@
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Override Cash ($)</label>
-                    <input type="number" id="adminCashInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono">
+                    <input type="number" id="adminCashInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Override Total Loans ($)</label>
-                    <input type="number" id="adminLoansInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono">
+                    <input type="number" id="adminLoansInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-white">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Properties List</label>
-                    <input type="text" id="adminPropsInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Properties (comma-separated)</label>
+                    <input type="text" id="adminPropsInput" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
                 </div>
-                <button id="btnSaveAdminOverride" class="w-full py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs">Apply Changes</button>
+                <button type="button" id="btnSaveAdminOverride" class="w-full py-2.5 bg-amber-500 text-slate-950 font-bold rounded-xl text-xs">Apply Changes</button>
             </div>
         </div>
     </div>
 
-    <!-- LOGIC MODULE -->
     <script type="module">
         import { db, doc, onSnapshot, updateDoc, setDoc, deleteDoc, getDocs, collection, auth } from "../../web-info/firebase.js";
         import { isPermanentAdmin } from "../../web-info/p-admin-list.js";
 
-        // COMPLETE 40-TILE INDIAN EDITION BOARD WITH POSITIONS 0-39
         const BOARD_TILES = [
             { index: 0, name: "Go", type: "go" },
             { index: 1, name: "Guwahati", type: "prop", group: "Brown", price: 60, housePrice: 50, rents: { 0: 2, 1: 10, 2: 30, 2.5: 60, 3: 90, 4: 160, 5: 250 } },
@@ -527,7 +782,6 @@
 
         const BOARD_PROPERTIES = BOARD_TILES.filter(t => t.type === 'prop');
 
-        // Safe Initialization
         const urlParams = new URLSearchParams(window.location.search);
         const roomCode = (urlParams.get('code') || '').toUpperCase();
         const currentUser = urlParams.get('user') || '';
@@ -536,6 +790,9 @@
         else if (!currentUser) window.location.href = `../tracker.html?code=${encodeURIComponent(roomCode)}`;
 
         document.getElementById('navRoomCode').textContent = roomCode;
+        const ttgHref = `ttg.html?code=${encodeURIComponent(roomCode)}&user=${encodeURIComponent(currentUser)}`;
+        document.getElementById('btnOpenTtgLink').href = ttgHref;
+        document.getElementById('drawerTtgLink').href = ttgHref;
 
         function getOrCreateDeviceId() {
             let id = localStorage.getItem('vip_device_id');
@@ -549,22 +806,32 @@
         const deviceId = getOrCreateDeviceId();
         let roomData = null;
         let isMasterAdmin = false;
-        let lastSeenTimestamp = Date.now();
+        let activeDeviceMode = 'phone';
 
-        // Screen WakeLock
-        let wakeLock = null;
+        // Survey State (Phone & Tablet)
+        let svStep = 1;
+        let svPlayer = '';
+        let svRollStage = 1;
+        let svDie1 = null;
+        let svDie2 = null;
+        let svLandedTileIdx = 0;
+
+        // PC Numpad State
+        let rollStep = 1;
+        let currentDie1 = null;
+        let currentDie2 = null;
+
         async function requestWakeLock() {
             try {
                 if ('wakeLock' in navigator) {
-                    wakeLock = await navigator.wakeLock.request('screen');
+                    await navigator.wakeLock.request('screen');
                     document.getElementById('wakeLockBadge').classList.remove('hidden');
                 }
-            } catch (err) {}
+            } catch (_) {}
         }
         requestWakeLock();
 
-        // Audio Alerts
-        function playBeep(freq = 600, duration = 0.15) {
+        function playBeep(freq = 600, duration = 0.1) {
             try {
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = ctx.createOscillator();
@@ -572,21 +839,575 @@
                 osc.connect(gain);
                 gain.connect(ctx.destination);
                 osc.frequency.setValueAtTime(freq, ctx.currentTime);
-                gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
                 osc.start();
                 osc.stop(ctx.currentTime + duration);
-            } catch (e) {}
+            } catch (_) {}
         }
 
-        // Element Selectors
+        function spawnTargetedPopup(title, body, icon = "info", tone = "amber") {
+            const container = document.getElementById('popupStackContainer');
+            const toneMap = {
+                emerald: "border-emerald-500/40 text-emerald-300 bg-slate-900/95",
+                rose: "border-rose-500/40 text-rose-300 bg-slate-900/95",
+                amber: "border-amber-500/40 text-amber-300 bg-slate-900/95"
+            };
+            const el = document.createElement('div');
+            el.className = `p-3 rounded-2xl border shadow-2xl flex items-start gap-2.5 text-xs ${toneMap[tone] || toneMap.amber}`;
+            el.innerHTML = `<span class="material-icons text-base mt-0.5">${icon}</span><div><div class="font-black uppercase text-[10px]">${title}</div><div class="text-slate-200">${body}</div></div>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        // =====================================================================
+        // DEVICE MODE CONTROLLER (PHONE vs TABLET vs PC)
+        // =====================================================================
+        function applyDeviceMode(mode) {
+            activeDeviceMode = mode;
+            const touchShell = document.getElementById('touchSurveyShell');
+            const pcShell = document.getElementById('pcDashboardShell');
+            const touchGrid = document.getElementById('touchLayoutGrid');
+            const tabletSide = document.getElementById('tabletSideTelemetryPane');
+            const cornerFab = document.getElementById('cornerFabBtn');
+            const modeLabel = document.getElementById('currentModeLabel');
+
+            if (mode === 'phone') {
+                touchShell.classList.remove('hidden');
+                pcShell.classList.add('hidden');
+                touchGrid.className = "grid grid-cols-1 gap-4 h-full";
+                tabletSide.classList.add('hidden');
+                tabletSide.classList.remove('flex');
+                cornerFab.classList.remove('hidden');
+                modeLabel.textContent = "Phone";
+            } else if (mode === 'tablet') {
+                touchShell.classList.remove('hidden');
+                pcShell.classList.add('hidden');
+                touchGrid.className = "grid grid-cols-1 lg:grid-cols-12 gap-5 h-full";
+                document.getElementById('surveyWizardPane').className = "lg:col-span-7 glass-panel rounded-3xl p-6 shadow-2xl border border-amber-500/30 flex flex-col justify-between min-h-[calc(100dvh-5.2rem)]";
+                tabletSide.classList.remove('hidden');
+                tabletSide.classList.add('lg:col-span-5', 'flex');
+                cornerFab.classList.remove('hidden');
+                modeLabel.textContent = "Tablet";
+            } else {
+                touchShell.classList.add('hidden');
+                pcShell.classList.remove('hidden');
+                cornerFab.classList.add('hidden');
+                modeLabel.textContent = "PC";
+            }
+        }
+
+        function initDeviceMode() {
+            const isSmallPhone = window.innerWidth < 768;
+            if (isSmallPhone) {
+                applyDeviceMode('phone');
+                return;
+            }
+            const saved = localStorage.getItem('vip_mono_device_mode');
+            if (saved === 'tablet' || saved === 'pc') {
+                applyDeviceMode(saved);
+            } else {
+                document.getElementById('deviceModeModal').classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('btnChooseTabletMode').onclick = () => {
+            localStorage.setItem('vip_mono_device_mode', 'tablet');
+            document.getElementById('deviceModeModal').classList.add('hidden');
+            applyDeviceMode('tablet');
+        };
+        document.getElementById('btnChoosePcMode').onclick = () => {
+            localStorage.setItem('vip_mono_device_mode', 'pc');
+            document.getElementById('deviceModeModal').classList.add('hidden');
+            applyDeviceMode('pc');
+        };
+        document.getElementById('btnSwitchMode').onclick = () => {
+            if (window.innerWidth < 768) {
+                applyDeviceMode(activeDeviceMode === 'phone' ? 'tablet' : 'phone');
+            } else {
+                document.getElementById('deviceModeModal').classList.remove('hidden');
+            }
+        };
+
+        // =====================================================================
+        // SHARED GAME RULES & FIREBASE COMMIT HELPER
+        // =====================================================================
+        function getPropertyInfo(propName) {
+            if (!roomData || !roomData.players) return null;
+            for (const [playerName, data] of Object.entries(roomData.players)) {
+                const props = data.properties || [];
+                for (const p of props) {
+                    if (typeof p === 'string' && p === propName) return { owner: playerName, level: 0 };
+                    if (typeof p === 'object' && p.name === propName) return { owner: playerName, level: p.level || 0 };
+                }
+            }
+            return null;
+        }
+
+        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, loanAmount }) {
+            if (!roomData || !roomData.players || !roomData.players[actingPlayer]) return;
+            const updatedPlayers = JSON.parse(JSON.stringify(roomData.players));
+            const p = updatedPlayers[actingPlayer];
+
+            p.cash = Number(p.cash || 0);
+            p.loans = Number(p.loans || 0);
+            p.properties = p.properties || [];
+
+            if (action === 'none') return;
+
+            let logText = "";
+            if (isSplit && loanAmount > 0) p.loans += loanAmount;
+
+            if (action === 'buy') {
+                p.cash -= cashPayment;
+                p.properties.push({ name: targetProp, level: 0 });
+                logText = `${actingPlayer} paid $${totalAmount} to buy ${targetProp}${isSplit ? ` ($${cashPayment} cash + $${loanAmount} loan)` : ''}`;
+            } else if (action === 'rent') {
+                p.cash -= cashPayment;
+                if (targetPayee && updatedPlayers[targetPayee]) {
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + totalAmount;
+                }
+                logText = `${actingPlayer} paid $${totalAmount} rent to ${targetPayee} for ${targetProp}`;
+            } else if (action === 'build') {
+                p.cash -= cashPayment;
+                p.properties = p.properties.map(pr => {
+                    const name = typeof pr === 'string' ? pr : pr.name;
+                    if (name === targetProp) return { name, level: targetLevel };
+                    return typeof pr === 'string' ? { name: pr, level: 0 } : pr;
+                });
+                const lvlName = targetLevel === 5 ? 'Hotel' : targetLevel === 2.5 ? 'Motel' : `${targetLevel} Houses`;
+                logText = `${actingPlayer} upgraded ${targetProp} to ${lvlName} for $${totalAmount}`;
+            } else if (action === 'salary' || action === 'collect') {
+                p.cash += totalAmount;
+                logText = `${actingPlayer} collected $${totalAmount}`;
+            } else if (action === 'collect_all') {
+                const perPlayer = totalAmount || 10;
+                let collected = 0;
+                Object.keys(updatedPlayers).forEach(otherName => {
+                    if (otherName !== actingPlayer) {
+                        updatedPlayers[otherName].cash = Number(updatedPlayers[otherName].cash || 0) - perPlayer;
+                        collected += perPlayer;
+                    }
+                });
+                p.cash += collected;
+                logText = `${actingPlayer} collected $${collected} ($${perPlayer} each) from other players`;
+            } else if (action === 'pay_chance' || action === 'jail_fee' || action === 'repairs') {
+                p.cash -= cashPayment;
+                logText = `${actingPlayer} paid $${totalAmount}`;
+            } else if (action === 'loan') {
+                p.cash += totalAmount;
+                p.loans += totalAmount;
+                logText = `${actingPlayer} took $${totalAmount} bank loan`;
+            } else if (action === 'repay') {
+                p.cash -= totalAmount;
+                p.loans = Math.max(0, p.loans - totalAmount);
+                logText = `${actingPlayer} repaid $${totalAmount} bank loan`;
+            } else if (action === 'player_loan') {
+                if (targetPayee && updatedPlayers[targetPayee]) {
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) - totalAmount;
+                }
+                p.cash += totalAmount;
+                p.loans += totalAmount;
+                logText = `${actingPlayer} borrowed $${totalAmount} from ${targetPayee}`;
+            } else if (action === 'repay_player_loan') {
+                p.cash -= totalAmount;
+                if (targetPayee && updatedPlayers[targetPayee]) {
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + totalAmount;
+                }
+                p.loans = Math.max(0, p.loans - totalAmount);
+                logText = `${actingPlayer} repaid $${totalAmount} loan to ${targetPayee}`;
+            }
+
+            const updatedLogs = [{
+                time: new Date().toLocaleTimeString(),
+                text: logText,
+                actor: actingPlayer,
+                _ts: Date.now()
+            }, ...(roomData.logs || [])];
+
+            await updateDoc(roomRef, { players: updatedPlayers, logs: updatedLogs });
+            playBeep(880, 0.12);
+        }
+
+        // =====================================================================
+        // TOUCH SURVEY ENGINE (PHONE + TABLET)
+        // =====================================================================
+        function goToSurveyStep(step) {
+            svStep = step;
+            document.getElementById('surveyStep1').classList.toggle('hidden', step !== 1);
+            document.getElementById('surveyStep2').classList.toggle('hidden', step !== 2);
+            document.getElementById('surveyStep3').classList.toggle('hidden', step !== 3);
+
+            document.getElementById('surveyStepBadge').textContent = `Step ${step} of 3`;
+            document.getElementById('btnSurveyBack').classList.toggle('hidden', step === 1);
+
+            const pill = document.getElementById('surveyActivePlayerPill');
+            if (step > 1 && svPlayer) {
+                pill.textContent = svPlayer;
+                pill.classList.remove('hidden');
+            } else {
+                pill.classList.add('hidden');
+            }
+
+            document.getElementById('progSeg1').className = `h-1.5 rounded-full transition-all ${step >= 1 ? 'bg-amber-500' : 'bg-slate-800'}`;
+            document.getElementById('progSeg2').className = `h-1.5 rounded-full transition-all ${step >= 2 ? 'bg-amber-500' : 'bg-slate-800'}`;
+            document.getElementById('progSeg3').className = `h-1.5 rounded-full transition-all ${step >= 3 ? 'bg-amber-500' : 'bg-slate-800'}`;
+        }
+
+        document.getElementById('btnSurveyBack').onclick = () => {
+            if (svStep === 3) goToSurveyStep(2);
+            else if (svStep === 2) goToSurveyStep(1);
+        };
+
+        function renderSurveyPlayerCards() {
+            const container = document.getElementById('surveyPlayerButtons');
+            const players = roomData?.players || {};
+            const names = Object.keys(players);
+            const eligible = isMasterAdmin ? names : (names.includes(currentUser) ? [currentUser] : names);
+
+            container.innerHTML = eligible.map(name => {
+                const p = players[name];
+                const tile = BOARD_TILES[p.position || 0]?.name || 'Go';
+                return `<button type="button" data-sv-player="${name}" class="p-4 rounded-2xl bg-slate-900/90 hover:bg-amber-500/15 border border-slate-700 hover:border-amber-500 text-left flex items-center justify-between transition active:scale-[0.98] shadow-md">
+                    <div>
+                        <div class="text-base font-black text-white flex items-center gap-1.5">
+                            <span>${name}</span>
+                            ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">JAIL</span>' : ''}
+                        </div>
+                        <div class="text-[11px] text-slate-400 font-mono mt-0.5">Tile: ${tile} • ${(p.properties || []).length} Props</div>
+                    </div>
+                    <div class="text-right font-mono">
+                        <div class="text-base font-black text-emerald-400">$${Number(p.cash || 0).toLocaleString()}</div>
+                        <div class="text-[10px] text-rose-400">Loan: $${Number(p.loans || 0).toLocaleString()}</div>
+                    </div>
+                </button>`;
+            }).join('');
+
+            container.querySelectorAll('[data-sv-player]').forEach(btn => {
+                btn.onclick = () => {
+                    svPlayer = btn.dataset.svPlayer;
+                    resetSurveyDice();
+                    const p = roomData.players[svPlayer];
+                    document.getElementById('svJailBanner').classList.toggle('hidden', !p?.inJail);
+                    document.getElementById('svSpeedWrap').classList.toggle('hidden', !p?.hasSpeedDie);
+                    goToSurveyStep(2);
+                };
+            });
+        }
+
+        function resetSurveyDice() {
+            svRollStage = 1;
+            svDie1 = null;
+            svDie2 = null;
+            document.getElementById('svDie1').textContent = '-';
+            document.getElementById('svDie2').textContent = '-';
+            document.getElementById('svDieSpeed').textContent = '-';
+            document.getElementById('surveyStep2Title').textContent = `${svPlayer}: Tap Die 1`;
+            document.getElementById('surveyStep2Sub').textContent = "Select the first die value (1–6)";
+            document.getElementById('svSpeedPad').classList.add('hidden');
+        }
+
+        document.getElementById('btnSvResetDice').onclick = resetSurveyDice;
+
+        document.getElementById('btnSvPayBail').onclick = async () => {
+            const p = roomData?.players?.[svPlayer];
+            if (!p || !p.inJail) return;
+            p.cash = Number(p.cash || 0) - 100;
+            p.inJail = false;
+            await updateDoc(roomRef, {
+                players: roomData.players,
+                logs: [{ time: new Date().toLocaleTimeString(), text: `${svPlayer} paid $100 bail to get out of Jail`, actor: svPlayer, _ts: Date.now() }, ...(roomData.logs || [])]
+            });
+            document.getElementById('svJailBanner').classList.add('hidden');
+            spawnTargetedPopup("Bail Paid", `${svPlayer} is out of Jail.`, "lock_open", "emerald");
+        };
+
+        document.querySelectorAll('.sv-die-btn').forEach(btn => {
+            btn.onclick = () => {
+                const val = parseInt(btn.dataset.val, 10);
+                playBeep(660, 0.07);
+                if (svRollStage === 1) {
+                    svDie1 = val;
+                    document.getElementById('svDie1').textContent = val;
+                    document.getElementById('surveyStep2Title').textContent = `${svPlayer}: Tap Die 2`;
+                    document.getElementById('surveyStep2Sub').textContent = `Die 1 = ${val}. Now tap Die 2.`;
+                    svRollStage = 2;
+                } else if (svRollStage === 2) {
+                    svDie2 = val;
+                    document.getElementById('svDie2').textContent = val;
+                    const p = roomData?.players?.[svPlayer];
+                    if (p?.hasSpeedDie && !p.inJail) {
+                        svRollStage = 3;
+                        document.getElementById('surveyStep2Title').textContent = `${svPlayer}: Tap Speed Die`;
+                        document.getElementById('svSpeedPad').classList.remove('hidden');
+                    } else {
+                        completeSurveyRoll(svDie1, svDie2, null);
+                    }
+                }
+            };
+        });
+
+        document.querySelectorAll('.sv-speed-btn').forEach(btn => {
+            btn.onclick = () => {
+                const sp = btn.dataset.val;
+                document.getElementById('svDieSpeed').textContent = sp.toUpperCase();
+                playBeep(880, 0.09);
+                completeSurveyRoll(svDie1, svDie2, sp);
+            };
+        });
+
+        async function completeSurveyRoll(d1, d2, speedVal) {
+            const p = roomData?.players?.[svPlayer];
+            if (!p) return;
+            const isDouble = d1 === d2;
+            let currentPos = p.position ?? 0;
+            let inJail = !!p.inJail;
+
+            if (inJail && !isDouble) {
+                spawnTargetedPopup("Still in Jail", `${svPlayer} did not roll doubles.`, "lock", "rose");
+                goToSurveyStep(1);
+                return;
+            }
+            if (inJail) {
+                inJail = false;
+                currentPos = 10;
+            }
+
+            const steps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal, 10) : 0);
+            let nextPos = (currentPos + steps) % 40;
+            if (nextPos < currentPos && !inJail) p.cash = Number(p.cash || 0) + 200;
+
+            if (nextPos === 30) {
+                nextPos = 10;
+                inJail = true;
+            }
+            if (speedVal === 'mr_m' && !inJail) {
+                nextPos = resolveMrMonopolyDestination(nextPos);
+            }
+
+            p.position = nextPos;
+            p.inJail = inJail;
+            svLandedTileIdx = nextPos;
+
+            await updateDoc(roomRef, {
+                players: roomData.players,
+                logs: [{
+                    time: new Date().toLocaleTimeString(),
+                    text: `${svPlayer} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[nextPos].name}`,
+                    actor: svPlayer,
+                    _ts: Date.now()
+                }, ...(roomData.logs || [])]
+            });
+
+            prepareSurveyStep3(nextPos);
+            goToSurveyStep(3);
+        }
+
+        document.querySelectorAll('.sv-skip-btn').forEach(btn => {
+            btn.onclick = () => {
+                const mode = btn.dataset.skipAction;
+                const p = roomData?.players?.[svPlayer];
+                svLandedTileIdx = p?.position || 0;
+                prepareSurveyStep3(svLandedTileIdx, mode);
+                goToSurveyStep(3);
+            };
+        });
+
+        function prepareSurveyStep3(tileIdx, overrideAction = null) {
+            const tile = BOARD_TILES[tileIdx];
+            const actionSel = document.getElementById('svActionSelect');
+            const amountInp = document.getElementById('svAmountInput');
+            const quickBox = document.getElementById('svQuickChoices');
+
+            document.getElementById('svLandingBadge').textContent = `Tile #${tile.index} • ${tile.group || tile.type.toUpperCase()}`;
+            document.getElementById('svLandingTitle').textContent = tile.name;
+            document.getElementById('svSplitToggle').checked = false;
+            document.getElementById('svSplitBox').classList.add('hidden');
+
+            const otherPlayers = Object.keys(roomData?.players || {}).filter(n => n !== svPlayer);
+            document.getElementById('svTargetPlayerSelect').innerHTML = otherPlayers.map(n => `<option value="${n}">${n}</option>`).join('');
+
+            quickBox.innerHTML = '';
+
+            if (overrideAction === 'build') {
+                actionSel.value = 'build';
+                syncSurveyFormFields();
+                return;
+            }
+            if (overrideAction === 'loan') {
+                actionSel.value = 'loan';
+                amountInp.value = 200;
+                syncSurveyFormFields();
+                return;
+            }
+            if (overrideAction === 'manual') {
+                actionSel.value = 'collect';
+                amountInp.value = 100;
+                syncSurveyFormFields();
+                return;
+            }
+
+            if (tile.type === 'prop') {
+                const info = getPropertyInfo(tile.name);
+                if (!info) {
+                    actionSel.value = 'buy';
+                    syncSurveyFormFields(tile.name);
+                    amountInp.value = tile.price;
+                    quickBox.innerHTML = `
+                        <button type="button" id="svQuickBuyBtn" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-md">
+                            Buy ${tile.name} for $${tile.price}
+                        </button>
+                        <button type="button" id="svQuickSkipBtn" class="w-full py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 font-bold text-xs">
+                            Pass / Do Not Buy
+                        </button>
+                    `;
+                    document.getElementById('svQuickBuyBtn').onclick = () => document.getElementById('btnSvCommit').click();
+                    document.getElementById('svQuickSkipBtn').onclick = () => goToSurveyStep(1);
+                } else if (info.owner !== svPlayer) {
+                    const rentDue = tile.rents?.[info.level] ?? tile.rents?.[0] ?? 0;
+                    actionSel.value = 'rent';
+                    syncSurveyFormFields(tile.name);
+                    document.getElementById('svTargetPlayerSelect').value = info.owner;
+                    amountInp.value = rentDue;
+                    quickBox.innerHTML = `
+                        <button type="button" id="svQuickRentBtn" class="w-full py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm shadow-md">
+                            Pay $${rentDue} Rent to ${info.owner}
+                        </button>
+                    `;
+                    document.getElementById('svQuickRentBtn').onclick = () => document.getElementById('btnSvCommit').click();
+                } else {
+                    actionSel.value = 'build';
+                    syncSurveyFormFields(tile.name);
+                }
+            } else if (tile.type === 'tax') {
+                actionSel.value = 'pay_chance';
+                amountInp.value = tile.amount;
+                syncSurveyFormFields();
+            } else if (tile.type === 'go') {
+                actionSel.value = 'salary';
+                amountInp.value = 200;
+                syncSurveyFormFields();
+            } else if (tile.type === 'community' || tile.type === 'chance') {
+                actionSel.value = 'collect';
+                amountInp.value = 100;
+                syncSurveyFormFields();
+                quickBox.innerHTML = `
+                    <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+                        <button type="button" data-card-preset="collect:100" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Collect +$100</button>
+                        <button type="button" data-card-preset="pay_chance:50" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30">Pay -$50</button>
+                        <button type="button" data-card-preset="collect_all:10" class="py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30">Birthday +$10/ea</button>
+                        <button type="button" data-card-preset="none:0" class="py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">Move / No Cash</button>
+                    </div>
+                `;
+                quickBox.querySelectorAll('[data-card-preset]').forEach(b => {
+                    b.onclick = () => {
+                        const [act, amt] = b.dataset.cardPreset.split(':');
+                        actionSel.value = act;
+                        amountInp.value = amt;
+                        syncSurveyFormFields();
+                    };
+                });
+            } else {
+                actionSel.value = 'none';
+                amountInp.value = 0;
+                syncSurveyFormFields();
+            }
+        }
+
+        function syncSurveyFormFields(preselectProp = null) {
+            const act = document.getElementById('svActionSelect').value;
+            const propRow = document.getElementById('svPropRow');
+            const levelRow = document.getElementById('svLevelRow');
+            const playerRow = document.getElementById('svTargetPlayerRow');
+            const propSel = document.getElementById('svPropSelect');
+
+            propRow.classList.toggle('hidden', !['buy', 'rent', 'build'].includes(act));
+            levelRow.classList.toggle('hidden', act !== 'build');
+            playerRow.classList.toggle('hidden', !['rent', 'player_loan', 'repay_player_loan'].includes(act));
+
+            if (['buy', 'rent', 'build'].includes(act)) {
+                let list = BOARD_PROPERTIES;
+                if (act === 'buy') list = BOARD_PROPERTIES.filter(p => !getPropertyInfo(p.name));
+                else if (act === 'rent') list = BOARD_PROPERTIES.filter(p => { const i = getPropertyInfo(p.name); return i && i.owner !== svPlayer; });
+                else if (act === 'build') {
+                    const ownedNames = (roomData?.players?.[svPlayer]?.properties || []).map(p => typeof p === 'string' ? p : p.name);
+                    list = BOARD_PROPERTIES.filter(p => ownedNames.includes(p.name) && p.group !== 'Station' && p.group !== 'Utility');
+                }
+                propSel.innerHTML = list.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+                if (preselectProp && list.some(p => p.name === preselectProp)) propSel.value = preselectProp;
+
+                const chosen = BOARD_PROPERTIES.find(p => p.name === propSel.value);
+                if (chosen) {
+                    if (act === 'buy') document.getElementById('svAmountInput').value = chosen.price;
+                    else if (act === 'rent') {
+                        const info = getPropertyInfo(chosen.name);
+                        if (info) {
+                            document.getElementById('svTargetPlayerSelect').value = info.owner;
+                            document.getElementById('svAmountInput').value = chosen.rents?.[info.level] ?? chosen.rents?.[0] ?? 0;
+                        }
+                    } else if (act === 'build') {
+                        const info = getPropertyInfo(chosen.name);
+                        const curLvl = info ? info.level : 0;
+                        const tgtLvl = parseFloat(document.getElementById('svLevelSelect').value) || 1;
+                        document.getElementById('svAmountInput').value = Math.round(Math.max(0.5, tgtLvl - curLvl) * (chosen.housePrice || 100));
+                    }
+                }
+            }
+            updateSurveySplitMath();
+        }
+
+        function updateSurveySplitMath() {
+            if (!document.getElementById('svSplitToggle').checked) return;
+            const total = parseFloat(document.getElementById('svAmountInput').value) || 0;
+            const cash = parseFloat(document.getElementById('svSplitCash').value) || 0;
+            document.getElementById('svSplitLoan').value = Math.max(0, total - cash);
+        }
+
+        document.getElementById('svActionSelect').onchange = () => syncSurveyFormFields();
+        document.getElementById('svPropSelect').onchange = () => syncSurveyFormFields(document.getElementById('svPropSelect').value);
+        document.getElementById('svLevelSelect').onchange = () => syncSurveyFormFields(document.getElementById('svPropSelect').value);
+        document.getElementById('svSplitToggle').onchange = (e) => {
+            document.getElementById('svSplitBox').classList.toggle('hidden', !e.target.checked);
+            updateSurveySplitMath();
+        };
+        document.getElementById('svAmountInput').oninput = updateSurveySplitMath;
+        document.getElementById('svSplitCash').oninput = updateSurveySplitMath;
+
+        document.getElementById('btnSvCommit').onclick = async () => {
+            const act = document.getElementById('svActionSelect').value;
+            const total = parseFloat(document.getElementById('svAmountInput').value) || 0;
+            const isSplit = document.getElementById('svSplitToggle').checked;
+            const cashPart = isSplit ? (parseFloat(document.getElementById('svSplitCash').value) || 0) : total;
+            const loanPart = isSplit ? (parseFloat(document.getElementById('svSplitLoan').value) || 0) : 0;
+
+            await commitLedgerAction({
+                actingPlayer: svPlayer,
+                action: act,
+                targetProp: document.getElementById('svPropSelect').value,
+                targetPayee: document.getElementById('svTargetPlayerSelect').value,
+                targetLevel: parseFloat(document.getElementById('svLevelSelect').value) || 0,
+                totalAmount: total,
+                isSplit,
+                cashPayment: cashPart,
+                loanAmount: loanPart
+            });
+
+            goToSurveyStep(1);
+        };
+
+        // Corner FAB Drawer
+        const cornerDrawer = document.getElementById('cornerDrawerModal');
+        document.getElementById('cornerFabBtn').onclick = () => cornerDrawer.classList.remove('hidden');
+        document.getElementById('btnCloseCornerDrawer').onclick = () => cornerDrawer.classList.add('hidden');
+        document.getElementById('btnDrawerShare').onclick = () => { cornerDrawer.classList.add('hidden'); document.getElementById('btnOpenShareModal').click(); };
+        document.getElementById('btnDrawerEndGame').onclick = () => { cornerDrawer.classList.add('hidden'); document.getElementById('btnOpenEndGameModal').click(); };
+        document.getElementById('btnDrawerAdmin').onclick = () => { cornerDrawer.classList.add('hidden'); document.getElementById('btnOpenAdminOverride').click(); };
+        document.getElementById('btnDrawerProps').onclick = () => { cornerDrawer.classList.add('hidden'); openPropsInspector(svPlayer || currentUser); };
+
+        // =====================================================================
+        // PC DASHBOARD ENGINE & KEYBOARD HOTKEYS
+        // =====================================================================
         const dicePlayerSelect = document.getElementById('dicePlayerSelect');
-        const die1Input = document.getElementById('die1Input');
-        const die2Input = document.getElementById('die2Input');
-        const dieSpeedInput = document.getElementById('dieSpeedInput');
-        const speedDieToggle = document.getElementById('speedDieToggle');
-        const speedDieCol = document.getElementById('speedDieCol');
-        const btnExecuteRoll = document.getElementById('btnExecuteRoll');
         const btnPayJailBail = document.getElementById('btnPayJailBail');
         const jailStatusIndicator = document.getElementById('jailStatusIndicator');
         const manualTileSelect = document.getElementById('manualTileSelect');
@@ -608,7 +1429,6 @@
         const splitCashInput = document.getElementById('splitCashInput');
         const splitLoanInput = document.getElementById('splitLoanInput');
 
-        // Populate Tile Override Selector
         BOARD_TILES.forEach(tile => {
             const opt = document.createElement('option');
             opt.value = tile.index;
@@ -616,13 +1436,6 @@
             manualTileSelect.appendChild(opt);
         });
 
-        if (speedDieToggle) {
-            speedDieToggle.onchange = () => {
-                if (speedDieCol) speedDieCol.classList.toggle('hidden', !speedDieToggle.checked);
-            };
-        }
-
-        // Split Payment Auto-Math
         splitLoanPaymentToggle.onchange = () => {
             splitPaymentRow.classList.toggle('hidden', !splitLoanPaymentToggle.checked);
             updateSplitCalculations();
@@ -632,27 +1445,12 @@
             if (!splitLoanPaymentToggle.checked) return;
             const total = parseFloat(txAmountInput.value) || 0;
             const cashPart = parseFloat(splitCashInput.value) || 0;
-            const loanPart = Math.max(0, total - cashPart);
-            splitLoanInput.value = loanPart;
+            splitLoanInput.value = Math.max(0, total - cashPart);
         }
 
         txAmountInput.addEventListener('input', updateSplitCalculations);
         splitCashInput.addEventListener('input', updateSplitCalculations);
 
-        // Ownership Helper
-        function getPropertyInfo(propName) {
-            if (!roomData || !roomData.players) return null;
-            for (const [playerName, data] of Object.entries(roomData.players)) {
-                const props = data.properties || [];
-                for (const p of props) {
-                    if (typeof p === 'string' && p === propName) return { owner: playerName, level: 0 };
-                    else if (typeof p === 'object' && p.name === propName) return { owner: playerName, level: p.level || 0 };
-                }
-            }
-            return null;
-        }
-
-        // Auto-Fill Action from Tile
         function applyTileToReferee(player, tileIndex) {
             const tile = BOARD_TILES[tileIndex];
             txPlayerSelect.value = player;
@@ -661,25 +1459,12 @@
 
             if (tile.type === 'prop') {
                 const info = getPropertyInfo(tile.name);
-                if (!info) {
-                    // Unowned -> Trigger BUY
-                    txActionType.value = 'buy';
-                    updatePropertyDropdown();
-                    txPropertySelect.value = tile.name;
-                    syncActionFields();
-                } else if (info.owner !== player) {
-                    // Owned by Opponent -> Trigger RENT
-                    txActionType.value = 'rent';
-                    updatePropertyDropdown();
-                    txPropertySelect.value = tile.name;
-                    syncActionFields();
-                } else {
-                    // Owned by Player -> Suggest BUILD
-                    txActionType.value = 'build';
-                    updatePropertyDropdown();
-                    txPropertySelect.value = tile.name;
-                    syncActionFields();
-                }
+                if (!info) txActionType.value = 'buy';
+                else if (info.owner !== player) txActionType.value = 'rent';
+                else txActionType.value = 'build';
+                updatePropertyDropdown();
+                txPropertySelect.value = tile.name;
+                syncActionFields();
             } else if (tile.type === 'tax') {
                 txActionType.value = 'pay_chance';
                 syncActionFields();
@@ -693,118 +1478,33 @@
             }
         }
 
-        // Board Movement Execution (Standard + Speed Die)
-        if (btnExecuteRoll) btnExecuteRoll.onclick = async () => {
-            const roller = dicePlayerSelect.value;
-            const p = roomData.players[roller];
-            if (!p) return;
-
-            const d1 = parseInt(die1Input.value);
-            const d2 = parseInt(die2Input.value);
-            const isDouble = d1 === d2;
-            const speedVal = speedDieToggle && speedDieToggle.checked && dieSpeedInput ? dieSpeedInput.value : null;
-
-            let currentPos = p.position !== undefined ? p.position : 0;
-            let inJail = !!p.inJail;
-
-            // Jail Rules Handling
-            if (inJail) {
-                if (isDouble) {
-                    inJail = false;
-                    currentPos = 10;
-                    spawnTargetedPopup("Jail Release", `${roller} rolled doubles (${d1}-${d2}) and is freed!`, "lock_open", "emerald");
-                } else {
-                    alert(`${roller} is in Jail and did not roll doubles. Pay $100 bail or stay.`);
-                    return;
-                }
-            }
-
-            // Normal Dice Addition
-            let moveSteps = d1 + d2;
-            if (speedVal === '1' || speedVal === '2' || speedVal === '3') {
-                moveSteps += parseInt(speedVal);
-            }
-
-            // Calculate Destination
-            let newPos = (currentPos + moveSteps) % 40;
-
-            // Check if Passed GO ($200 Bonus)
-            if (newPos < currentPos && !inJail) {
-                p.cash += 200;
-                spawnTargetedPopup("Passed GO", `${roller} collected $200 for passing GO.`, "monetization_on", "emerald");
-            }
-
-            // Check GO TO JAIL Tile (Index 30)
-            if (newPos === 30) {
-                newPos = 10;
-                inJail = true;
-                spawnTargetedPopup("Arrested!", `${roller} landed on Go To Jail! Sent to Jail.`, "gavel", "rose");
-            }
-
-            // Handle Speed Die: Bus Ticket Options
-            if (speedVal === 'bus' && !inJail) {
-                renderBusTicketModal(roller, currentPos, d1, d2);
-            }
-
-            // Handle Speed Die: Mr. Monopoly
-            if (speedVal === 'mr_m' && !inJail) {
-                newPos = resolveMrMonopolyDestination(newPos);
-            }
-
-            // Update Player State
-            p.position = newPos;
-            p.inJail = inJail;
-
-            const updatedLogs = [{
-                time: new Date().toLocaleTimeString(),
-                text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[newPos].name}`,
-                actor: roller,
-                _ts: Date.now()
-            }, ...(roomData.logs || [])];
-
-            await updateDoc(roomRef, {
-                players: roomData.players,
-                logs: updatedLogs
-            });
-
-            applyTileToReferee(roller, newPos);
-            playBeep(880, 0.1);
-        };
-
-        // Mr. Monopoly Route Helper
         function resolveMrMonopolyDestination(startPos) {
             for (let i = 1; i <= 40; i++) {
                 const targetIdx = (startPos + i) % 40;
                 const tile = BOARD_TILES[targetIdx];
-                if (tile.type === 'prop' && !getPropertyInfo(tile.name)) {
-                    return targetIdx; // Found first unowned property
-                }
+                if (tile.type === 'prop' && !getPropertyInfo(tile.name)) return targetIdx;
             }
-            // If all owned, land on the next opponent property
             for (let i = 1; i <= 40; i++) {
                 const targetIdx = (startPos + i) % 40;
-                const tile = BOARD_TILES[targetIdx];
-                if (tile.type === 'prop') return targetIdx;
+                if (BOARD_TILES[targetIdx].type === 'prop') return targetIdx;
             }
             return startPos;
         }
 
-        // Bus Travel Modal Generator
         function renderBusTicketModal(player, startPos, d1, d2) {
             const modal = document.getElementById('busOptionsModal');
             const list = document.getElementById('busChoicesList');
             list.innerHTML = '';
 
-            const choices = [
+            [
                 { steps: d1, label: `Use Die 1 (${d1} steps)` },
                 { steps: d2, label: `Use Die 2 (${d2} steps)` },
                 { steps: d1 + d2, label: `Use Combined (${d1 + d2} steps)` }
-            ];
-
-            choices.forEach(ch => {
+            ].forEach(ch => {
                 const targetIdx = (startPos + ch.steps) % 40;
                 const tile = BOARD_TILES[targetIdx];
                 const btn = document.createElement('button');
+                btn.type = "button";
                 btn.className = "w-full p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-left flex justify-between items-center text-xs";
                 btn.innerHTML = `<span>${ch.label} &rarr; <b class="text-sky-400">${tile.name}</b></span><span class="material-icons text-sm">arrow_forward</span>`;
                 btn.onclick = async () => {
@@ -819,11 +1519,8 @@
             modal.classList.remove('hidden');
         }
 
-        document.getElementById('btnCloseBusModal').onclick = () => {
-            document.getElementById('busOptionsModal').classList.add('hidden');
-        };
+        document.getElementById('btnCloseBusModal').onclick = () => document.getElementById('busOptionsModal').classList.add('hidden');
 
-        // Pay Jail Bail Handler
         btnPayJailBail.onclick = async () => {
             const player = dicePlayerSelect.value;
             const p = roomData.players[player];
@@ -832,16 +1529,9 @@
             p.cash -= 100;
             p.inJail = false;
 
-            const updatedLogs = [{
-                time: new Date().toLocaleTimeString(),
-                text: `${player} paid $100 bail to get out of Jail`,
-                actor: player,
-                _ts: Date.now()
-            }, ...(roomData.logs || [])];
-
             await updateDoc(roomRef, {
                 players: roomData.players,
-                logs: updatedLogs
+                logs: [{ time: new Date().toLocaleTimeString(), text: `${player} paid $100 bail to get out of Jail`, actor: player, _ts: Date.now() }, ...(roomData.logs || [])]
             });
 
             jailStatusIndicator.classList.add('hidden');
@@ -849,29 +1539,25 @@
             spawnTargetedPopup("Freed", `${player} paid $100 and is released from Jail.`, "lock_open", "emerald");
         };
 
-        // Sequential Numpad State
-        let rollStep = 1; // 1 = waiting for Die 1, 2 = waiting for Die 2, 3 = waiting for Speed Die
-        let currentDie1 = null;
-        let currentDie2 = null;
-        let currentSpeedVal = null;
-
         const slotDie1 = document.getElementById('slotDie1');
         const slotDie2 = document.getElementById('slotDie2');
         const slotDieSpeed = document.getElementById('slotDieSpeed');
         const slotSpeedDieWrap = document.getElementById('slotSpeedDieWrap');
         const numpadInstructionLabel = document.getElementById('numpadInstructionLabel');
         const numpadSpeedSection = document.getElementById('numpadSpeedSection');
-        const btnResetKeypadRoll = document.getElementById('btnResetKeypadRoll');
         const btnTogglePlayerSpeedDie = document.getElementById('btnTogglePlayerSpeedDie');
         const speedDieStatusLabel = document.getElementById('speedDieStatusLabel');
 
         function resetKeypad() {
             rollStep = 1;
-            currentDie1 = currentDie2 = currentSpeedVal = null;
-            slotDie1.textContent = slotDie2.textContent = slotDieSpeed.textContent = '-';
+            currentDie1 = null;
+            currentDie2 = null;
+            slotDie1.textContent = '-';
+            slotDie2.textContent = '-';
+            slotDieSpeed.textContent = '-';
             slotDie1.className = 'w-9 h-9 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 flex items-center justify-center font-black text-sm text-slate-100';
             slotDie2.className = 'w-9 h-9 rounded-xl border-2 border-slate-700 bg-slate-800/40 flex items-center justify-center font-black text-sm text-slate-100';
-            numpadInstructionLabel.textContent = 'Tap number for DIE 1';
+            numpadInstructionLabel.textContent = 'Tap or press 1-6 for DIE 1';
             numpadSpeedSection.classList.add('hidden');
         }
 
@@ -879,36 +1565,35 @@
             const p = roomData?.players?.[dicePlayerSelect.value];
             if (!p) return;
             const active = !!p.hasSpeedDie;
-            speedDieStatusLabel.textContent = active ? 'Speed Die: ACTIVE (Remove $1000)' : 'Unlock Speed Die ($1000)';
+            speedDieStatusLabel.textContent = active ? 'Speed Die: ACTIVE (Refund $1000)' : 'Unlock Speed Die ($1000)';
             btnTogglePlayerSpeedDie.className = active
                 ? 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-amber-500/20 border-amber-500/40 text-amber-400'
                 : 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400';
             slotSpeedDieWrap.classList.toggle('hidden', !active);
         }
 
-        btnResetKeypadRoll.onclick = resetKeypad;
+        document.getElementById('btnResetKeypadRoll').onclick = resetKeypad;
         btnTogglePlayerSpeedDie.onclick = async () => {
             const name = dicePlayerSelect.value;
             const p = roomData?.players?.[name];
             if (!p) return;
             const enabling = !p.hasSpeedDie;
-            if (!confirm(`${enabling ? 'Unlock' : 'Revoke'} Speed Die for ${name}? This deducts $1,000 cash.`)) return;
-            p.cash -= 1000;
+            if (!confirm(`${enabling ? 'Unlock' : 'Revoke'} Speed Die for ${name}? ${enabling ? 'Deducts $1,000' : 'Refunds $1,000'}.`)) return;
+            p.cash += enabling ? -1000 : 1000;
             p.hasSpeedDie = enabling;
             await updateDoc(roomRef, { players: roomData.players });
             updateSpeedDieUnlockButton();
             resetKeypad();
         };
 
-        document.querySelectorAll('.btn-dice-val').forEach(btn => btn.onclick = () => {
-            const value = parseInt(btn.dataset.val);
+        function handlePcDiceInput(value) {
             playBeep(650, 0.08);
             if (rollStep === 1) {
                 currentDie1 = value;
                 slotDie1.textContent = value;
                 slotDie1.className = 'w-9 h-9 rounded-xl border-2 border-emerald-500/60 bg-emerald-500/20 flex items-center justify-center font-black text-sm text-emerald-400';
                 slotDie2.className = 'w-9 h-9 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 flex items-center justify-center font-black text-sm text-slate-100';
-                numpadInstructionLabel.textContent = 'Tap number for DIE 2';
+                numpadInstructionLabel.textContent = 'Tap or press 1-6 for DIE 2';
                 rollStep = 2;
             } else if (rollStep === 2) {
                 currentDie2 = value;
@@ -924,14 +1609,20 @@
                     resetKeypad();
                 }
             }
+        }
+
+        document.querySelectorAll('.btn-dice-val').forEach(btn => {
+            btn.onclick = () => handlePcDiceInput(parseInt(btn.dataset.val, 10));
         });
 
-        document.querySelectorAll('.btn-speed-val').forEach(btn => btn.onclick = () => {
-            currentSpeedVal = btn.dataset.val;
-            slotDieSpeed.textContent = currentSpeedVal.toUpperCase();
-            playBeep(850, 0.1);
-            executeTurnMovement(dicePlayerSelect.value, currentDie1, currentDie2, currentSpeedVal);
-            resetKeypad();
+        document.querySelectorAll('.btn-speed-val').forEach(btn => {
+            btn.onclick = () => {
+                const speedVal = btn.dataset.val;
+                slotDieSpeed.textContent = speedVal.toUpperCase();
+                playBeep(850, 0.1);
+                executeTurnMovement(dicePlayerSelect.value, currentDie1, currentDie2, speedVal);
+                resetKeypad();
+            };
         });
 
         async function executeTurnMovement(roller, d1, d2, speedVal) {
@@ -940,19 +1631,36 @@
             const isDouble = d1 === d2;
             let currentPos = p.position ?? 0;
             let inJail = !!p.inJail;
-            if (inJail && !isDouble) return alert(`${roller} is in Jail and did not roll doubles.`);
-            if (inJail) { inJail = false; currentPos = 10; }
-            let moveSteps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal) : 0);
+
+            if (inJail && !isDouble) {
+                spawnTargetedPopup("In Jail", `${roller} did not roll doubles.`, "lock", "rose");
+                return;
+            }
+            if (inJail) {
+                inJail = false;
+                currentPos = 10;
+            }
+
+            const moveSteps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal, 10) : 0);
             const firstStopPos = (currentPos + moveSteps) % 40;
             if (firstStopPos < currentPos && !inJail) p.cash += 200;
+
             if (firstStopPos === 30) {
-                p.position = 10; p.inJail = true;
+                p.position = 10;
+                p.inJail = true;
                 await updateDoc(roomRef, { players: roomData.players });
                 applyTileToReferee(roller, 10);
                 return;
             }
-            p.position = firstStopPos; p.inJail = inJail;
-            const log = { time: new Date().toLocaleTimeString(), text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> stopped at ${BOARD_TILES[firstStopPos].name}`, actor: roller, _ts: Date.now() };
+
+            p.position = firstStopPos;
+            p.inJail = inJail;
+            const log = {
+                time: new Date().toLocaleTimeString(),
+                text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[firstStopPos].name}`,
+                actor: roller,
+                _ts: Date.now()
+            };
             await updateDoc(roomRef, { players: roomData.players, logs: [log, ...(roomData.logs || [])] });
             applyTileToReferee(roller, firstStopPos);
             if (speedVal === 'bus' && !inJail) renderBusTicketModal(roller, currentPos, d1, d2);
@@ -964,54 +1672,99 @@
             }
         }
 
-        // Interactive Community/Chance Card Handlers
+        // PC Keyboard-Only Shortcuts Listener
+        document.addEventListener('keydown', (e) => {
+            if (activeDeviceMode !== 'pc') return;
+            const tag = (e.target.tagName || '').toLowerCase();
+            const isTypingField = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+            if (e.key === 'Escape') {
+                resetKeypad();
+                ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'endGameModal', 'adminModal'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                if (isTypingField) e.target.blur();
+                return;
+            }
+
+            if (e.key === 'Enter' && !e.shiftKey) {
+                const anyModalOpen = ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'endGameModal', 'adminModal']
+                    .some(id => !document.getElementById(id).classList.contains('hidden'));
+                if (!anyModalOpen) {
+                    e.preventDefault();
+                    document.getElementById('btnSubmitTx').click();
+                }
+                return;
+            }
+
+            if (isTypingField) return;
+
+            if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+                e.preventDefault();
+                handlePcDiceInput(parseInt(e.key, 10));
+            } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                e.preventDefault();
+                const opts = [...txPlayerSelect.options];
+                if (opts.length === 0) return;
+                const dir = e.key === 'ArrowRight' ? 1 : -1;
+                const nextIdx = (txPlayerSelect.selectedIndex + dir + opts.length) % opts.length;
+                txPlayerSelect.selectedIndex = nextIdx;
+                dicePlayerSelect.value = txPlayerSelect.value;
+                updatePropertyDropdown();
+                renderStats();
+                syncDiceTurnState();
+            } else if (e.key.toLowerCase() === 'b') {
+                e.preventDefault();
+                txActionType.value = 'buy';
+                updatePropertyDropdown();
+                txPropertySelect.focus();
+            } else if (e.key.toLowerCase() === 'r') {
+                e.preventDefault();
+                txActionType.value = 'rent';
+                updatePropertyDropdown();
+                txPropertySelect.focus();
+            } else if (e.key.toLowerCase() === 'h') {
+                e.preventDefault();
+                txActionType.value = 'build';
+                updatePropertyDropdown();
+                txPropertySelect.focus();
+            } else if (e.key.toLowerCase() === 'l') {
+                e.preventDefault();
+                txActionType.value = 'loan';
+                updatePropertyDropdown();
+                txAmountInput.focus();
+                txAmountInput.select();
+            } else if (e.key.toLowerCase() === 'g') {
+                e.preventDefault();
+                txActionType.value = 'salary';
+                syncActionFields();
+                document.getElementById('btnSubmitTx').click();
+            }
+        });
+
         const communityModal = document.getElementById('communityCardModal');
-        document.getElementById('btnCardSalary').onclick = () => {
-            communityModal.classList.add('hidden');
-            txActionType.value = 'collect';
-            txAmountInput.value = 100;
-        };
-        document.getElementById('btnCardPayFee').onclick = () => {
-            communityModal.classList.add('hidden');
-            txActionType.value = 'pay_chance';
-            txAmountInput.value = 50;
-        };
-        document.getElementById('btnCardBirthday').onclick = () => {
-            communityModal.classList.add('hidden');
-            txActionType.value = 'collect_all';
-            txAmountInput.value = 10;
-        };
+        document.getElementById('btnCloseCardModal').onclick = () => communityModal.classList.add('hidden');
+        document.getElementById('btnCardSalary').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect'; syncActionFields(); txAmountInput.value = 100; };
+        document.getElementById('btnCardPayFee').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 50; };
+        document.getElementById('btnCardBirthday').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect_all'; syncActionFields(); txAmountInput.value = 10; };
         document.getElementById('btnCardRepairsA').onclick = () => {
             communityModal.classList.add('hidden');
-            const player = txPlayerSelect.value;
-            const p = roomData.players[player];
+            const p = roomData.players[txPlayerSelect.value];
             let total = 0;
-            (p.properties || []).forEach(pr => {
-                const lvl = pr.level || 0;
-                if (lvl === 5) total += 100;
-                else if (lvl > 0) total += lvl * 20;
-            });
-            txActionType.value = 'repairs';
-            txAmountInput.value = total;
+            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 100 : l * 20; });
+            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
         };
         document.getElementById('btnCardRepairsB').onclick = () => {
             communityModal.classList.add('hidden');
-            const player = txPlayerSelect.value;
-            const p = roomData.players[player];
+            const p = roomData.players[txPlayerSelect.value];
             let total = 0;
-            (p.properties || []).forEach(pr => {
-                const lvl = pr.level || 0;
-                if (lvl === 5) total += 115;
-                else if (lvl > 0) total += lvl * 23;
-            });
-            txActionType.value = 'repairs';
-            txAmountInput.value = total;
+            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 115 : l * 23; });
+            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
         };
 
-        // Manual Tile Override Trigger
         manualTileSelect.onchange = () => {
             const player = dicePlayerSelect.value;
-            const tileIdx = parseInt(manualTileSelect.value);
+            const tileIdx = parseInt(manualTileSelect.value, 10);
             if (roomData && roomData.players[player]) {
                 roomData.players[player].position = tileIdx;
                 updateDoc(roomRef, { players: roomData.players });
@@ -1019,7 +1772,6 @@
             }
         };
 
-        // Dropdown Builders
         function updatePropertyDropdown() {
             const action = txActionType.value;
             const actingPlayer = txPlayerSelect.value;
@@ -1037,9 +1789,8 @@
                 });
             } else if (action === 'build') {
                 const me = roomData?.players?.[actingPlayer];
-                const myProps = me?.properties || [];
-                const myPropNames = myProps.map(p => typeof p === 'string' ? p : p.name);
-                filteredProperties = BOARD_PROPERTIES.filter(prop => 
+                const myPropNames = (me?.properties || []).map(p => typeof p === 'string' ? p : p.name);
+                filteredProperties = BOARD_PROPERTIES.filter(prop =>
                     myPropNames.includes(prop.name) && prop.group !== 'Station' && prop.group !== 'Utility'
                 );
             }
@@ -1130,121 +1881,118 @@
         }
 
         txActionType.addEventListener('change', updatePropertyDropdown);
-        txPlayerSelect.addEventListener('change', updatePropertyDropdown);
+        txPlayerSelect.addEventListener('change', () => {
+            updatePropertyDropdown();
+            renderStats();
+        });
         txPropertySelect.addEventListener('change', syncActionFields);
         txBuildingLevelSelect.addEventListener('change', syncActionFields);
 
-        // Transaction Commit with Split Cash/Loan Support
         document.getElementById('btnSubmitTx').onclick = async () => {
-            const actingPlayer = txPlayerSelect.value;
-            const action = txActionType.value;
-            const targetProp = txPropertySelect.value;
-            const targetPayee = txTargetPlayerSelect.value;
-            const targetLevel = parseFloat(txBuildingLevelSelect.value) || 0;
             const totalAmount = parseFloat(txAmountInput.value) || 0;
-
             const isSplit = splitLoanPaymentToggle.checked;
             const cashPayment = isSplit ? (parseFloat(splitCashInput.value) || 0) : totalAmount;
             const loanAmount = isSplit ? (parseFloat(splitLoanInput.value) || 0) : 0;
 
-            const updatedPlayers = { ...roomData.players };
-            const p = updatedPlayers[actingPlayer];
-            let logText = "";
-            let recipientTarget = "";
-
-            // Apply split loan liability if enabled
-            if (isSplit && loanAmount > 0) {
-                p.loans += loanAmount;
-            }
-
-            if (action === 'buy') {
-                p.cash -= cashPayment;
-                p.properties = p.properties || [];
-                p.properties.push({ name: targetProp, level: 0 });
-                logText = `${actingPlayer} bought ${targetProp} for $${totalAmount}${isSplit ? ` ($${cashPayment} cash + $${loanAmount} loan)` : ''}`;
-            } else if (action === 'rent') {
-                p.cash -= cashPayment;
-                recipientTarget = targetPayee;
-                if (targetPayee && updatedPlayers[targetPayee]) {
-                    updatedPlayers[targetPayee].cash += totalAmount;
-                }
-                logText = `${actingPlayer} paid $${totalAmount} rent to ${targetPayee} for ${targetProp}`;
-            } else if (action === 'build') {
-                p.cash -= cashPayment;
-                p.properties = (p.properties || []).map(pr => {
-                    const name = typeof pr === 'string' ? pr : pr.name;
-                    if (name === targetProp) return { name, level: targetLevel };
-                    return typeof pr === 'string' ? { name: pr, level: 0 } : pr;
-                });
-                const lvlName = targetLevel === 5 ? 'Hotel' : targetLevel === 2.5 ? 'Motel' : `${targetLevel} Houses`;
-                logText = `${actingPlayer} upgraded ${targetProp} to ${lvlName} for $${totalAmount}`;
-            } else if (action === 'salary') {
-                p.cash += totalAmount;
-                logText = `${actingPlayer} collected $${totalAmount} salary`;
-            } else if (action === 'pay_chance') {
-                p.cash -= cashPayment;
-                logText = `${actingPlayer} paid $${totalAmount} fee`;
-            } else if (action === 'loan') {
-                p.cash += totalAmount;
-                p.loans += totalAmount;
-                logText = `${actingPlayer} took $${totalAmount} bank loan`;
-            } else if (action === 'repay') {
-                p.cash -= totalAmount;
-                p.loans = Math.max(0, p.loans - totalAmount);
-                logText = `${actingPlayer} repaid $${totalAmount} bank loan`;
-            } else if (action === 'player_loan') {
-                updatedPlayers[targetPayee].cash -= totalAmount;
-                p.cash += totalAmount;
-                p.loans += totalAmount;
-                logText = `${actingPlayer} borrowed $${totalAmount} from ${targetPayee}`;
-                recipientTarget = targetPayee;
-            } else if (action === 'repay_player_loan') {
-                p.cash -= totalAmount;
-                updatedPlayers[targetPayee].cash += totalAmount;
-                p.loans = Math.max(0, p.loans - totalAmount);
-                logText = `${actingPlayer} repaid $${totalAmount} loan to ${targetPayee}`;
-                recipientTarget = targetPayee;
-            } else if (action === 'repairs') {
-                p.cash -= cashPayment;
-                logText = `${actingPlayer} paid $${totalAmount} building repairs`;
-            }
-
-            const updatedLogs = [{
-                time: new Date().toLocaleTimeString(),
-                text: logText,
-                actor: actingPlayer,
-                action,
-                amount: totalAmount,
-                property: targetProp,
-                targetRecipient: recipientTarget,
-                _ts: Date.now()
-            }, ...(roomData.logs || [])];
-
-            await updateDoc(roomRef, {
-                players: updatedPlayers,
-                logs: updatedLogs
+            await commitLedgerAction({
+                actingPlayer: txPlayerSelect.value,
+                action: txActionType.value,
+                targetProp: txPropertySelect.value,
+                targetPayee: txTargetPlayerSelect.value,
+                targetLevel: parseFloat(txBuildingLevelSelect.value) || 0,
+                totalAmount,
+                isSplit,
+                cashPayment,
+                loanAmount
             });
-
-            playBeep(880, 0.15);
         };
 
-        // Real-Time Cloud Listener
+        // Properties Portfolio Modal
+        function openPropsInspector(targetName) {
+            const p = roomData?.players?.[targetName];
+            const props = p?.properties || [];
+            document.getElementById('propsModalTitle').textContent = `${targetName}'s Properties (${props.length})`;
+            const list = document.getElementById('propsListContainer');
+            if (props.length === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No properties owned yet.</p>`;
+            } else {
+                list.innerHTML = props.map(pr => {
+                    const name = typeof pr === 'string' ? pr : pr.name;
+                    const lvl = typeof pr === 'object' ? (pr.level || 0) : 0;
+                    const lvlLabel = lvl === 5 ? 'Hotel' : lvl === 2.5 ? 'Motel' : lvl > 0 ? `${lvl} Houses` : 'Unbuilt';
+                    return `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs"><span class="font-bold text-white">${name}</span><span class="font-mono text-amber-400">${lvlLabel}</span></div>`;
+                }).join('');
+            }
+            document.getElementById('propsModal').classList.remove('hidden');
+        }
+        document.getElementById('boxMyProps').onclick = () => openPropsInspector(txPlayerSelect.value || currentUser);
+        document.getElementById('btnClosePropsModal').onclick = () => document.getElementById('propsModal').classList.add('hidden');
+
+        // Admin Override Modal
+        const adminModal = document.getElementById('adminModal');
+        const adminPlayerSelect = document.getElementById('adminPlayerSelect');
+        document.getElementById('btnOpenAdminOverride').onclick = () => {
+            const players = Object.keys(roomData?.players || {});
+            adminPlayerSelect.innerHTML = players.map(n => `<option value="${n}">${n}</option>`).join('');
+            adminPlayerSelect.value = txPlayerSelect.value || svPlayer || players[0] || '';
+            syncAdminInputs();
+            adminModal.classList.remove('hidden');
+        };
+        document.getElementById('btnCloseAdminModal').onclick = () => adminModal.classList.add('hidden');
+
+        function syncAdminInputs() {
+            const p = roomData?.players?.[adminPlayerSelect.value];
+            if (!p) return;
+            document.getElementById('adminRoleSelect').value = p.role || 'Player';
+            document.getElementById('adminCashInput').value = p.cash ?? 0;
+            document.getElementById('adminLoansInput').value = p.loans ?? 0;
+            document.getElementById('adminPropsInput').value = (p.properties || []).map(pr => typeof pr === 'string' ? pr : pr.name).join(', ');
+        }
+        adminPlayerSelect.onchange = syncAdminInputs;
+
+        document.getElementById('btnSaveAdminOverride').onclick = async () => {
+            const targetName = adminPlayerSelect.value;
+            const updatedPlayers = JSON.parse(JSON.stringify(roomData.players || {}));
+            if (!updatedPlayers[targetName]) return;
+
+            const existingPropsMap = new Map();
+            (updatedPlayers[targetName].properties || []).forEach(pr => {
+                const n = typeof pr === 'string' ? pr : pr.name;
+                const l = typeof pr === 'object' ? (pr.level || 0) : 0;
+                existingPropsMap.set(n.toLowerCase(), l);
+            });
+
+            const rawNames = document.getElementById('adminPropsInput').value.split(',').map(s => s.trim()).filter(Boolean);
+            updatedPlayers[targetName].role = document.getElementById('adminRoleSelect').value;
+            updatedPlayers[targetName].cash = parseFloat(document.getElementById('adminCashInput').value) || 0;
+            updatedPlayers[targetName].loans = parseFloat(document.getElementById('adminLoansInput').value) || 0;
+            updatedPlayers[targetName].properties = rawNames.map(n => ({ name: n, level: existingPropsMap.get(n.toLowerCase()) || 0 }));
+
+            await updateDoc(roomRef, { players: updatedPlayers });
+            adminModal.classList.add('hidden');
+        };
+
+        // =====================================================================
+        // REAL-TIME FIRESTORE SYNC & RENDERERS
+        // =====================================================================
         const roomRef = doc(db, "games", "Monopoly", "rooms", roomCode);
         onSnapshot(roomRef, (snapshot) => {
             if (!snapshot.exists()) return;
 
             roomData = snapshot.data();
             const currentUid = auth.currentUser ? auth.currentUser.uid : null;
-            isMasterAdmin = (roomData.masterDeviceId === deviceId) 
-                         || (currentUid && isPermanentAdmin(currentUid)) 
+            isMasterAdmin = (roomData.masterDeviceId === deviceId)
+                         || (currentUid && isPermanentAdmin(currentUid))
                          || (currentUid && roomData.hostUid === currentUid);
 
             updateUIPermissions();
+            renderSurveyPlayerCards();
             renderStats();
             renderRoster();
             renderLogs();
             updatePropertyDropdown();
             syncDiceTurnState();
+            updateSpeedDieUnlockButton();
         });
 
         function syncDiceTurnState() {
@@ -1260,26 +2008,26 @@
                 jailStatusIndicator.classList.add('hidden');
                 btnPayJailBail.classList.add('hidden');
                 const tile = BOARD_TILES[p.position || 0];
-                turnPlayerStatus.textContent = `${activeRoller} is at tile ${tile.index}: ${tile.name}`;
+                turnPlayerStatus.textContent = `${activeRoller} at ${tile.index}: ${tile.name}`;
             }
         }
 
         dicePlayerSelect.onchange = () => {
             syncDiceTurnState();
+            updateSpeedDieUnlockButton();
             const p = roomData.players[dicePlayerSelect.value];
             if (p) manualTileSelect.value = p.position || 0;
         };
 
         function updateUIPermissions() {
             const userRoleBadge = document.getElementById('userRoleBadge');
-            const myRole = roomData.players[currentUser]?.role || 'Player';
-            userRoleBadge.textContent = `Role: ${myRole}`;
+            const myRole = roomData.players[currentUser]?.role || (isMasterAdmin ? 'Host / Admin' : 'Player');
+            userRoleBadge.textContent = `${currentUser} (${myRole})`;
 
             const playersList = Object.keys(roomData.players || {});
-            
-            // Populate action actor select
-            const eligiblePlayers = isMasterAdmin ? playersList : [currentUser];
+            const eligiblePlayers = isMasterAdmin ? playersList : (playersList.includes(currentUser) ? [currentUser] : playersList);
             const prevActor = txPlayerSelect.value;
+
             txPlayerSelect.innerHTML = '';
             eligiblePlayers.forEach(p => {
                 const opt = document.createElement('option');
@@ -1288,8 +2036,8 @@
                 txPlayerSelect.appendChild(opt);
             });
             if (eligiblePlayers.includes(prevActor)) txPlayerSelect.value = prevActor;
+            else if (eligiblePlayers.includes(currentUser)) txPlayerSelect.value = currentUser;
 
-            // Populate dice roller select
             const prevRoller = dicePlayerSelect.value;
             dicePlayerSelect.innerHTML = '';
             playersList.forEach(p => {
@@ -1299,8 +2047,8 @@
                 dicePlayerSelect.appendChild(opt);
             });
             if (playersList.includes(prevRoller)) dicePlayerSelect.value = prevRoller;
+            else if (playersList.includes(currentUser)) dicePlayerSelect.value = currentUser;
 
-            // Populate Pay To select
             txTargetPlayerSelect.innerHTML = '';
             playersList.forEach(p => {
                 const opt = document.createElement('option');
@@ -1311,30 +2059,27 @@
         }
 
         function renderStats() {
-            const me = roomData.players[currentUser] || { cash: 1500, loans: 0, properties: [] };
+            const focusName = txPlayerSelect.value || currentUser;
+            const me = roomData.players[focusName] || { cash: 1500, loans: 0, properties: [] };
             let propVal = 0;
             (me.properties || []).forEach(p => {
                 const pName = typeof p === 'string' ? p : p.name;
-                const pLevel = typeof p === 'object' ? p.level : 0;
+                const pLevel = typeof p === 'object' ? (p.level || 0) : 0;
                 const propDef = BOARD_PROPERTIES.find(b => b.name === pName);
-                if (propDef) propVal += propDef.price + (pLevel * (propDef.housePrice || 0));
-                else propVal += 200;
+                propVal += propDef ? propDef.price + (pLevel * (propDef.housePrice || 0)) : 200;
             });
 
-            const net = me.cash + propVal - me.loans;
-            document.getElementById('statMyCash').textContent = `$${me.cash.toLocaleString()}`;
-            document.getElementById('statMyLoans').textContent = `$${me.loans.toLocaleString()}`;
+            const cash = Number(me.cash || 0);
+            const loans = Number(me.loans || 0);
+            document.getElementById('statMyCash').textContent = `$${cash.toLocaleString()}`;
+            document.getElementById('statMyLoans').textContent = `$${loans.toLocaleString()}`;
             document.getElementById('statMyProps').textContent = `${(me.properties || []).length}`;
-            document.getElementById('statMyNet').textContent = `$${net.toLocaleString()}`;
+            document.getElementById('statMyNet').textContent = `$${(cash + propVal - loans).toLocaleString()}`;
         }
 
-        function renderRoster() {
-            const container = document.getElementById('rosterListContainer');
-            container.innerHTML = '';
+        function buildRosterHtml() {
             const players = roomData.players || {};
-            document.getElementById('playerTotalCount').textContent = `${Object.keys(players).length} Players`;
-
-            Object.entries(players).forEach(([name, p]) => {
+            return Object.entries(players).map(([name, p]) => {
                 const isMe = name === currentUser;
                 const props = p.properties || [];
                 const role = p.role || 'Player';
@@ -1344,16 +2089,16 @@
                 let propVal = 0;
                 props.forEach(pr => {
                     const pName = typeof pr === 'string' ? pr : pr.name;
-                    const pLevel = typeof pr === 'object' ? pr.level : 0;
+                    const pLevel = typeof pr === 'object' ? (pr.level || 0) : 0;
                     const propDef = BOARD_PROPERTIES.find(b => b.name === pName);
-                    if (propDef) propVal += propDef.price + (pLevel * (propDef.housePrice || 0));
-                    else propVal += 200;
+                    propVal += propDef ? propDef.price + (pLevel * (propDef.housePrice || 0)) : 200;
                 });
 
-                const net = p.cash + propVal - p.loans;
-                const item = document.createElement('div');
-                item.className = `p-3 rounded-2xl border ${isMe ? 'bg-amber-500/10 border-amber-500/30' : 'bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800'} flex items-center justify-between shadow-sm`;
-                item.innerHTML = `
+                const cash = Number(p.cash || 0);
+                const loans = Number(p.loans || 0);
+                const net = cash + propVal - loans;
+
+                return `<div class="p-3 rounded-2xl border ${isMe ? 'bg-amber-500/10 border-amber-500/30' : 'bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800'} flex items-center justify-between shadow-sm">
                     <div>
                         <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span>${name}</span>
@@ -1361,46 +2106,49 @@
                             ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 font-bold">JAIL</span>' : ''}
                         </div>
                         <div class="text-[10px] text-slate-400 font-mono mt-0.5">
-                            Tile ${pos}: ${tileName} | Props: ${props.length} | Loans: $${p.loans}
+                            Tile ${pos}: ${tileName} | Props: ${props.length} | Loans: $${loans}
                         </div>
                     </div>
                     <div class="text-right font-mono">
-                        <div class="text-xs font-bold text-emerald-500">$${p.cash.toLocaleString()}</div>
+                        <div class="text-xs font-bold text-emerald-500">$${cash.toLocaleString()}</div>
                         <div class="text-[9px] text-slate-400">Net: $${net.toLocaleString()}</div>
                     </div>
-                `;
-                container.appendChild(item);
-            });
+                </div>`;
+            }).join('');
+        }
+
+        function renderRoster() {
+            const players = roomData.players || {};
+            const html = buildRosterHtml();
+            document.getElementById('playerTotalCount').textContent = `${Object.keys(players).length} Players`;
+            document.getElementById('tabSidePlayerCount').textContent = `${Object.keys(players).length} Players`;
+            document.getElementById('rosterListContainer').innerHTML = html;
+            document.getElementById('tabSideRosterList').innerHTML = html;
+            document.getElementById('drawerRosterList').innerHTML = html;
         }
 
         function formatHighlightedLog(rawText) {
             let formatted = rawText;
-            const actions = ['paid', 'rent', 'bought', 'upgraded', 'salary', 'loan', 'repaid', 'borrowed', 'moved to'];
-            actions.forEach(act => {
-                const re = new RegExp(`\\b${act}\\b`, 'gi');
-                formatted = formatted.replace(re, `<span class="log-highlight-action">$&</span>`);
+            ['paid', 'rent', 'bought', 'upgraded', 'collected', 'loan', 'repaid', 'borrowed', 'moved to'].forEach(act => {
+                formatted = formatted.replace(new RegExp(`\\b${act}\\b`, 'gi'), `<span class="log-highlight-action">$&</span>`);
             });
-            formatted = formatted.replace(/\$(\d[\d,]*)/g, `<span class="log-highlight-money">$$$1</span>`);
-            return formatted;
+            return formatted.replace(/\$(\d[\d,]*)/g, `<span class="log-highlight-money">$$$1</span>`);
         }
 
         function renderLogs() {
-            const container = document.getElementById('logsContainer');
-            container.innerHTML = '';
-            (roomData.logs || []).forEach(log => {
-                const row = document.createElement('div');
-                row.className = "p-1.5 border-b border-slate-200/50 dark:border-slate-800/50 flex items-start gap-2";
-                row.innerHTML = `
+            const html = (roomData.logs || []).map(log => `
+                <div class="p-1.5 border-b border-slate-200/50 dark:border-slate-800/50 flex items-start gap-2">
                     <span class="text-slate-500 text-[10px] shrink-0 font-mono">[${log.time}]</span>
                     <span class="text-slate-700 dark:text-slate-300 break-words">${formatHighlightedLog(log.text)}</span>
-                `;
-                container.appendChild(row);
-            });
+                </div>
+            `).join('');
+            document.getElementById('logsContainer').innerHTML = html;
+            document.getElementById('tabSideLogsList').innerHTML = html;
+            document.getElementById('drawerLogsList').innerHTML = html;
         }
 
-        // Share QR Modal Controls
         document.getElementById('btnOpenShareModal').onclick = () => {
-            const joinLink = `https://sepal-vip.github.io/vip-games/g-mono/tracker?code=${roomCode}`;
+            const joinLink = `${window.location.origin}/g-mono/tracker.html?code=${encodeURIComponent(roomCode)}`;
             document.getElementById('shareModalCodeDisplay').textContent = roomCode;
             const qrContainer = document.getElementById('qrCodeContainer');
             qrContainer.innerHTML = '';
@@ -1418,31 +2166,75 @@
         };
         document.getElementById('btnCloseShareModal').onclick = () => document.getElementById('shareRoomModal').classList.add('hidden');
 
-        // End Game & Archiving
         document.getElementById('btnOpenEndGameModal').onclick = () => document.getElementById('endGameModal').classList.remove('hidden');
         document.getElementById('btnCloseEndGameModal').onclick = () => document.getElementById('endGameModal').classList.add('hidden');
 
         document.getElementById('btnEndAndRecord').onclick = async () => {
             if (!isMasterAdmin) return alert("Only the host can officially end matches.");
-            const today = new Date();
-            const matchDocId = `${today.getDate()}-${today.getMonth()+1}-${today.getFullYear()}-01`;
+            const nowObj = new Date();
+            const dd = String(nowObj.getDate()).padStart(2, '0');
+            const mm = String(nowObj.getMonth() + 1).padStart(2, '0');
+            const yyyy = nowObj.getFullYear();
+            const datePrefix = `${dd}-${mm}-${yyyy}`;
+            const isoDate = `${yyyy}-${mm}-${dd}`;
+
+            let sameDayCount = 0;
+            try {
+                const snap = await getDocs(collection(db, "games", "Monopoly", "matches"));
+                snap.forEach(d => { if (d.id.startsWith(datePrefix)) sameDayCount++; });
+            } catch (_) {}
+
+            const matchDocId = `${datePrefix}-${String(sameDayCount + 1).padStart(2, '0')}`;
+            const rawPlayers = Object.entries(roomData.players || {}).map(([name, p]) => {
+                const props = p.properties || [];
+                const ownedCities = props.map(pr => typeof pr === 'string' ? pr : pr.name);
+                const netEarnings = Number(p.cash || 0) - Number(p.loans || 0);
+                return {
+                    name,
+                    isMember: true,
+                    isGuest: false,
+                    cash: netEarnings,
+                    earnings: netEarnings,
+                    cities: ownedCities.length,
+                    stations: 0,
+                    ownedCities
+                };
+            });
+
+            const maxEarnings = Math.max(-Infinity, ...rawPlayers.map(p => p.earnings));
+            const playersArray = rawPlayers.map(p => ({ ...p, isWinner: p.earnings === maxEarnings }));
 
             await setDoc(doc(db, "games", "Monopoly", "matches", matchDocId), {
+                gameId: matchDocId,
                 roomCode,
-                date: today.toISOString(),
-                location: document.getElementById('endGameVenueInput').value,
-                players: roomData.players
+                date: isoDate,
+                location: document.getElementById('endGameVenueInput').value.trim() || "Living Room",
+                status: "completed",
+                players: playersArray,
+                createdAt: new Date().toISOString()
             });
-            await setDoc(doc(db, "games", "Monopoly", "archived_rooms", roomCode), { ...roomData, status: "Completed" });
+
+            await setDoc(doc(db, "games", "Monopoly", "archived_rooms", roomCode), {
+                ...roomData,
+                status: "Completed",
+                officialMatchId: matchDocId,
+                archivedAt: new Date().toISOString()
+            });
             await deleteDoc(roomRef);
             window.location.href = "archive.html";
         };
 
         document.getElementById('btnSaveForLater').onclick = async () => {
-            await setDoc(doc(db, "games", "Monopoly", "saved_games", roomCode), { ...roomData, status: "Saved / Paused" });
+            await setDoc(doc(db, "games", "Monopoly", "saved_games", roomCode), {
+                ...roomData,
+                status: "Saved / Paused",
+                savedAt: new Date().toISOString()
+            });
             await deleteDoc(roomRef);
             window.location.href = "archive.html";
         };
+
+        initDeviceMode();
     </script>
 </body>
 </html>

@@ -421,6 +421,7 @@
 
                 matchesSnap.forEach(docSnap => {
                     const game = docSnap.data();
+                    if (game.status === 'claimed') return; // Skip staged/unrecorded games
                     const players = game.players || [];
                     const dateStr = game.date || docSnap.id.substring(0, 10);
                     const matchTime = parseDateToTimestamp(dateStr);

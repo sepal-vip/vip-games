@@ -15,7 +15,6 @@
     <link rel="icon" type="image/png" href="https://sepal-vip.github.io/vip-games/monoploy-icon.png">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     
-    <!-- Global Liquid Glass Stylesheet & Theme Controller -->
     <link rel="stylesheet" href="../web-info/global-style.css">
     <script src="../web-info/theme.js"></script>
 
@@ -29,7 +28,6 @@
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white transition-colors duration-500 relative overflow-x-hidden">
     
-    <!-- Liquid Background Elements -->
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
 
@@ -45,7 +43,7 @@
                     <span class="material-icons" id="themeIcon">light_mode</span>
                 </button>
                 <button id="openShareModalBtn" type="button" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1 shadow-md shadow-emerald-600/20 border border-emerald-400/30">
-                    <span class="material-icons text-sm">share</span> Share Score
+                    <span class="material-icons text-sm">share</span> Share &amp; Sync
                 </button>
             </div>
         </div>
@@ -60,7 +58,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Total Player Net Worth</span>
+                        <span id="scorecardOwnerBadge" class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Total Player Net Worth</span>
                     </div>
                     <h1 id="grandTotalDisplay" class="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight mt-1 font-mono">0</h1>
                 </div>
@@ -232,7 +230,7 @@
         <!-- Footer Action Buttons -->
         <div class="space-y-2 pt-2">
             <button id="openShareModalBtnBottom" type="button" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3.5 rounded-2xl transition shadow-lg shadow-emerald-600/20 border border-emerald-400/30 flex items-center justify-center gap-2 text-sm">
-                <span class="material-icons text-base">share</span> Share Score Record
+                <span class="material-icons text-base">share</span> Share &amp; Sync Score Record
             </button>
             <div class="grid grid-cols-2 gap-2">
                 <button id="copyPlainBtn" type="button" class="p-3 bg-white/40 dark:bg-slate-900/60 hover:bg-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
@@ -245,51 +243,134 @@
         </div>
     </main>
 
-    <!-- Custom Share Modal -->
-    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <!-- Custom Share & Record Sync Modal -->
+    <div id="shareModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl my-auto max-h-[90vh] overflow-y-auto custom-scroll">
             <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
                 <h3 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span class="material-icons text-emerald-500 text-base">ios_share</span> Share Monopoly Score
+                    <span class="material-icons text-emerald-500 text-base">ios_share</span> Share &amp; Connect with Record
                 </h3>
                 <button type="button" id="closeShareModalBtn" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
                     <span class="material-icons text-lg">close</span>
                 </button>
             </div>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Choose your preferred sharing mode:</p>
-            <div class="space-y-2.5">
-                <button id="shareLinkOnlyBtn" class="w-full p-3.5 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+
+            <!-- TOP SUGGESTION BANNER: Latest Claimed Game ID -->
+            <div id="activeClaimedBanner" class="hidden p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/30 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-purple-500 animate-ping"></span> Latest Active Claimed Game
+                    </span>
+                    <span id="claimedBannerAge" class="text-[10px] font-mono text-purple-500">Active (&lt;24h)</span>
+                </div>
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <p class="text-xs font-bold text-slate-900 dark:text-white">Share Link Only</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">URL with full dynamic calculation state</p>
+                        <p id="claimedBannerId" class="text-sm font-black font-mono text-slate-900 dark:text-white">--</p>
+                        <p id="claimedBannerPlayers" class="text-[10px] text-slate-500 dark:text-slate-400">0 players synced so far</p>
                     </div>
-                    <span class="material-icons text-emerald-500 text-sm">link</span>
-                </button>
-                <button id="copyLinkBtn" class="w-full p-3.5 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+                    <button type="button" id="useSuggestedGameBtn" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-xl transition shadow-sm">
+                        Select ID
+                    </button>
+                </div>
+            </div>
+
+            <!-- PLAYER NAME & UNCLAIMED GAME ID PREVIEW -->
+            <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                        <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Player / Sharer Name</label>
+                        <span id="nameMatchBadge" class="text-[10px] font-bold text-slate-400">Select or type name</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <select id="shareMemberSelect" class="bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-emerald-500">
+                            <option value="">-- Registered Member --</option>
+                        </select>
+                        <input type="text" id="sharePlayerNameInput" placeholder="Or type name..." class="bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
                     <div>
-                        <p class="text-xs font-bold text-slate-900 dark:text-white">Copy Link (With Full State)</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">Copy shareable URL directly to clipboard</p>
+                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Target / Unclaimed Game ID</span>
+                        <code id="shareGameIdPreview" class="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400">Loading ID...</code>
                     </div>
-                    <span class="material-icons text-sky-500 text-sm">content_copy</span>
-                </button>
-                <button id="shareImageOnlyBtn" class="w-full p-3.5 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
-                    <div>
-                        <p class="text-xs font-bold text-slate-900 dark:text-white">Share Snapshot Image</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">Top scorecard only, without reset button</p>
+                    <span id="gameIdClaimStateBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-500 dark:text-slate-400 font-bold">Unclaimed Preview</span>
+                </div>
+            </div>
+
+            <!-- RECORD CONNECTION SECTION (2 WAYS) -->
+            <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-purple-500/30 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
+                        <span class="material-icons text-sm">cloud_sync</span> Connect to Match Record
+                    </span>
+                    <a href="add.html" id="openRecordPageLink" class="text-[10px] font-bold text-purple-600 dark:text-purple-300 hover:underline flex items-center gap-0.5">
+                        Open Recorder <span class="material-icons text-xs">open_in_new</span>
+                    </a>
+                </div>
+
+                <!-- 1. Add Count to Existing Game -->
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">1. Add Count to Existing Game ID</label>
+                    <div class="flex gap-2">
+                        <select id="existingClaimedSelect" class="flex-1 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs text-slate-800 dark:text-white focus:outline-none focus:border-purple-500">
+                            <option value="">-- Active Claimed Games --</option>
+                        </select>
+                        <input type="text" id="manualGameIdInput" placeholder="DD-MM-YYYY-01" class="w-32 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-2 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
                     </div>
-                    <span class="material-icons text-emerald-500 text-sm">image</span>
-                </button>
-                <button id="copyImageBtn" class="w-full p-3.5 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
-                    <div>
-                        <p class="text-xs font-bold text-slate-900 dark:text-white">Copy Snapshot Image</p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">Copy top scorecard directly to clipboard</p>
-                    </div>
-                    <span class="material-icons text-emerald-500 text-sm">photo</span>
-                </button>
+                    <button type="button" id="pushToExistingGameBtn" class="w-full py-2.5 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-purple-600/20">
+                        <span class="material-icons text-sm">person_add</span> Push My Score to This Game
+                    </button>
+                </div>
+
+                <!-- 2. Claim New Game ID (Without Recording Completed Match) -->
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
+                    <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">2. Claim New Game ID (Staging Only)</label>
+                    <button type="button" id="claimNewGameBtn" class="w-full py-2.5 bg-indigo-600/90 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20">
+                        <span class="material-icons text-sm">bookmark_add</span> Claim New ID &amp; Stage My Score
+                    </button>
+                </div>
+
+                <div id="recordSyncStatus" class="hidden text-[11px] p-2.5 rounded-xl border"></div>
+            </div>
+
+            <!-- STANDARD LINK / IMAGE SHARING -->
+            <div class="space-y-2">
+                <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Share Link &amp; Scorecard</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="shareLinkOnlyBtn" class="p-3 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">Share Link</p>
+                            <p class="text-[10px] text-slate-500">With name &amp; ID</p>
+                        </div>
+                        <span class="material-icons text-emerald-500 text-sm">link</span>
+                    </button>
+                    <button id="copyLinkBtn" class="p-3 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">Copy Link</p>
+                            <p class="text-[10px] text-slate-500">Auto-fill URL</p>
+                        </div>
+                        <span class="material-icons text-sky-500 text-sm">content_copy</span>
+                    </button>
+                    <button id="shareImageOnlyBtn" class="p-3 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">Share Image</p>
+                            <p class="text-[10px] text-slate-500">Scorecard PNG</p>
+                        </div>
+                        <span class="material-icons text-emerald-500 text-sm">image</span>
+                    </button>
+                    <button id="copyImageBtn" class="p-3 bg-white/40 dark:bg-slate-950/70 hover:bg-white dark:hover:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">Copy Image</p>
+                            <p class="text-[10px] text-slate-500">To clipboard</p>
+                        </div>
+                        <span class="material-icons text-emerald-500 text-sm">photo</span>
+                    </button>
+                </div>
                 <button id="shareBothBtn" class="w-full p-3.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded-2xl flex items-center justify-between text-left transition shadow-sm">
                     <div>
                         <p class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Share Image + Caption (WhatsApp)</p>
-                        <p class="text-[10px] text-emerald-600/80 dark:text-emerald-200/70">Scorecard image with state link in text</p>
+                        <p id="shareCaptionPreview" class="text-[10px] text-emerald-600/80 dark:text-emerald-200/70 truncate max-w-xs">Monopoly score summary + auto-fill link</p>
                     </div>
                     <span class="material-icons text-emerald-600 dark:text-emerald-400 text-sm">send</span>
                 </button>
@@ -297,16 +378,9 @@
         </div>
     </div>
 
-    <script>
-        if (localStorage.getItem('debugging') === null) {
-            localStorage.setItem('debugging', '0');
-        }
-        function debugLog(...args) {
-            if (localStorage.getItem('debugging') === '1') {
-                console.log("[DEBUG:count.html]", ...args);
-            }
-        }
-        debugLog("Initializing Count Calculator page...");
+    <script type="module">
+        import { db, auth, collection, doc, getDoc, getDocs, setDoc, updateDoc } from "../web-info/firebase.js";
+        import { isPermanentAdmin } from "../web-info/p-admin-list.js";
 
         const indianMonopolyData = [
             {
@@ -426,6 +500,10 @@
 
         let activeSet = null;
         let cashMode = 'direct';
+        let registeredMembers = [];
+        let activeClaimedGames = [];
+        let nextUnclaimedId = "";
+        let selectedGameIdForShare = "";
 
         // Render Color Sets Grid
         const setsGrid = document.getElementById('colorSetsGrid');
@@ -444,7 +522,7 @@
             setsGrid.appendChild(btn);
         });
 
-        // Render Utilities Checkboxes
+        // Render Utilities & Stations
         const utilsContainer = document.getElementById('utilitiesContainer');
         utilitiesData.forEach((util, idx) => {
             const el = document.createElement('div');
@@ -463,7 +541,6 @@
             utilsContainer.appendChild(el);
         });
 
-        // Render Stations Checkboxes
         const stationsContainer = document.getElementById('stationsContainer');
         stationsData.forEach((station, idx) => {
             const el = document.createElement('div');
@@ -603,6 +680,7 @@
             let propTotal = 0;
             let propCount = 0;
             let ownedItems = [];
+            let ownedCityNames = [];
 
             indianMonopolyData.forEach(set => {
                 set.properties.forEach(prop => {
@@ -610,6 +688,7 @@
                         const val = getPropTotal(prop, set.houseCost);
                         propTotal += val;
                         propCount++;
+                        ownedCityNames.push(prop.name);
                         let struct = prop.houses === 5 ? 'Hotel' : prop.houses === 2.5 ? 'Motel' : prop.houses > 0 ? `${prop.houses} Houses` : 'No Buildings';
                         ownedItems.push({ name: prop.name, colorBadge: set.badge, setName: set.name, detail: `${struct} - ${val}` });
                     }
@@ -680,8 +759,302 @@
                     </div>
                 `).join('');
             }
-            return { grandTotal, propTotal, propCount, specialTotal, specialCount, cashTotal, debtTotal, loanTotal };
+            return { grandTotal, propTotal, propCount, specialTotal, specialCount, cashTotal, debtTotal, loanTotal, ownedCityNames };
         }
+
+        // --- FIREBASE & SHARE SYNC LOGIC ---
+        function getTodayFormatted() {
+            const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const yyyy = now.getFullYear();
+            return { ddmmyyyy: `${dd}-${mm}-${yyyy}`, yyyymmdd: `${yyyy}-${mm}-${dd}` };
+        }
+
+        function resolveMemberSpelling(rawName) {
+            const cleaned = (rawName || '').trim();
+            if (!cleaned) return { resolvedName: '', isMember: false, corrected: false };
+            const exact = registeredMembers.find(m => m === cleaned);
+            if (exact) return { resolvedName: exact, isMember: true, corrected: false };
+            const caseMatch = registeredMembers.find(m => m.toLowerCase() === cleaned.toLowerCase());
+            if (caseMatch) return { resolvedName: caseMatch, isMember: true, corrected: true };
+            return { resolvedName: cleaned, isMember: false, corrected: false };
+        }
+
+        async function loadFirebaseShareContext() {
+            try {
+                const [membersSnap, matchesSnap] = await Promise.all([
+                    getDocs(collection(db, "players")),
+                    getDocs(collection(db, "games", "Monopoly", "matches"))
+                ]);
+
+                const mSet = new Set();
+                membersSnap.forEach(d => {
+                    const n = d.data()?.name || d.id;
+                    if (n) mSet.add(n);
+                });
+                registeredMembers = Array.from(mSet).sort();
+
+                const selectEl = document.getElementById('shareMemberSelect');
+                selectEl.innerHTML = `<option value="">-- Registered Member --</option>` +
+                    registeredMembers.map(m => `<option value="${m}">${m}</option>`).join('');
+
+                const { ddmmyyyy } = getTodayFormatted();
+                let countToday = 0;
+                const claimedList = [];
+                const nowMs = Date.now();
+                const dayMs = 24 * 60 * 60 * 1000;
+
+                matchesSnap.forEach(d => {
+                    if (d.id.startsWith(ddmmyyyy)) countToday++;
+                    const data = d.data() || {};
+                    if (data.status === 'claimed') {
+                        const createdMs = data.createdAt?.toMillis ? data.createdAt.toMillis() : Date.parse(data.createdAt || 0);
+                        const ageMs = nowMs - createdMs;
+                        claimedList.push({
+                            id: d.id,
+                            ...data,
+                            createdMs,
+                            isExpired: ageMs > dayMs
+                        });
+                    }
+                });
+
+                nextUnclaimedId = `${ddmmyyyy}-${String(countToday + 1).padStart(2, '0')}`;
+                claimedList.sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0));
+                activeClaimedGames = claimedList;
+
+                const existingSelect = document.getElementById('existingClaimedSelect');
+                existingSelect.innerHTML = `<option value="">-- Active Claimed Games (${claimedList.length}) --</option>` +
+                    claimedList.map(g => `<option value="${g.id}">${g.id} (${(g.players || []).length} players)${g.isExpired ? ' [24h+ Admin]' : ''}</option>`).join('');
+
+                const latestActive = claimedList.find(g => !g.isExpired) || claimedList[0];
+                if (latestActive) {
+                    const banner = document.getElementById('activeClaimedBanner');
+                    banner.classList.remove('hidden');
+                    document.getElementById('claimedBannerId').textContent = latestActive.id;
+                    const pNames = (latestActive.players || []).map(p => p.name).join(', ');
+                    document.getElementById('claimedBannerPlayers').textContent = pNames
+                        ? `${latestActive.players.length} synced: ${pNames}`
+                        : `0 players synced yet`;
+                    document.getElementById('claimedBannerAge').textContent = latestActive.isExpired ? '24h+ (Admin Only)' : 'Active (<24h)';
+                }
+
+                if (!selectedGameIdForShare) {
+                    selectedGameIdForShare = nextUnclaimedId;
+                }
+                updateSharePreviewUI();
+            } catch (err) {
+                console.warn("Could not load live game context:", err);
+                const { ddmmyyyy } = getTodayFormatted();
+                nextUnclaimedId = `${ddmmyyyy}-01`;
+                if (!selectedGameIdForShare) selectedGameIdForShare = nextUnclaimedId;
+                updateSharePreviewUI();
+            }
+        }
+
+        function updateSharePreviewUI() {
+            const rawName = document.getElementById('sharePlayerNameInput').value;
+            const { resolvedName, isMember, corrected } = resolveMemberSpelling(rawName);
+            const badge = document.getElementById('nameMatchBadge');
+            const ownerBadge = document.getElementById('scorecardOwnerBadge');
+
+            if (!resolvedName) {
+                badge.textContent = "Optional for link, required for record";
+                badge.className = "text-[10px] font-bold text-slate-400";
+                ownerBadge.textContent = "Total Player Net Worth";
+            } else if (isMember) {
+                badge.textContent = corrected ? `Matched Member: ${resolvedName}` : `Verified Member`;
+                badge.className = "text-[10px] font-bold text-emerald-500";
+                ownerBadge.textContent = `${resolvedName} — Net Worth`;
+            } else {
+                badge.textContent = "Custom Guest Name";
+                badge.className = "text-[10px] font-bold text-amber-500";
+                ownerBadge.textContent = `${resolvedName} — Net Worth`;
+            }
+
+            const manualId = document.getElementById('manualGameIdInput').value.trim();
+            const targetId = manualId || selectedGameIdForShare || nextUnclaimedId;
+            document.getElementById('shareGameIdPreview').textContent = targetId;
+
+            const isExistingClaimed = activeClaimedGames.some(g => g.id === targetId);
+            const stateBadge = document.getElementById('gameIdClaimStateBadge');
+            if (isExistingClaimed) {
+                stateBadge.textContent = "Claimed Active ID";
+                stateBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold";
+            } else {
+                stateBadge.textContent = "Unclaimed Preview";
+                stateBadge.className = "text-[10px] px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-500 dark:text-slate-400 font-bold";
+            }
+
+            const data = calculateAll();
+            const captionPreview = document.getElementById('shareCaptionPreview');
+            const namePart = resolvedName ? ` of ${resolvedName}` : '';
+            captionPreview.textContent = `Monopoly score${namePart}: ${data.grandTotal.toLocaleString()} | Game ID: ${targetId}`;
+        }
+
+        function buildShareSummaryText() {
+            const data = calculateAll();
+            const { resolvedName } = resolveMemberSpelling(document.getElementById('sharePlayerNameInput').value);
+            const manualId = document.getElementById('manualGameIdInput').value.trim();
+            const targetId = manualId || selectedGameIdForShare || nextUnclaimedId;
+            const shareUrl = getDynamicShareLink();
+
+            const titleLine = resolvedName
+                ? `Monopoly score of ${resolvedName}: ${data.grandTotal.toLocaleString()}`
+                : `Monopoly score: ${data.grandTotal.toLocaleString()}`;
+            const idLine = targetId ? `Game ID: ${targetId}` : '';
+
+            return `${titleLine}${idLine ? ` | ${idLine}` : ''} (${data.propCount} Cities, ${data.specialCount} Stations/Utils)\nOpen / Auto-Fill: ${shareUrl}`;
+        }
+
+        function showSyncStatus(msg, isError = false) {
+            const el = document.getElementById('recordSyncStatus');
+            el.classList.remove('hidden');
+            el.className = isError
+                ? "text-[11px] p-2.5 rounded-xl border bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-300 font-medium"
+                : "text-[11px] p-2.5 rounded-xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-300 font-medium";
+            el.textContent = msg;
+        }
+
+        async function checkIsCurrentUserAdmin() {
+            const user = auth.currentUser;
+            if (!user) return false;
+            if (isPermanentAdmin(user.uid)) return true;
+            try {
+                const adminDoc = await getDoc(doc(db, "admin", "uuids"));
+                if (adminDoc.exists()) {
+                    const allowed = adminDoc.data()?.allowed_uids || [];
+                    return allowed.includes(user.uid);
+                }
+            } catch (_) {}
+            return false;
+        }
+
+        function buildPlayerRecordPayload() {
+            const { resolvedName, isMember } = resolveMemberSpelling(document.getElementById('sharePlayerNameInput').value);
+            const data = calculateAll();
+            return {
+                name: resolvedName,
+                isGuest: !isMember,
+                isMember: isMember,
+                cash: data.grandTotal,
+                earnings: data.grandTotal,
+                liquidCash: data.cashTotal,
+                cities: data.propCount,
+                stations: data.specialCount,
+                ownedCities: data.ownedCityNames,
+                scoreUrl: getDynamicShareLink(),
+                updatedAt: new Date().toISOString()
+            };
+        }
+
+        // 1. Add Count to Existing Game
+        document.getElementById('pushToExistingGameBtn').addEventListener('click', async () => {
+            const targetId = document.getElementById('manualGameIdInput').value.trim() || document.getElementById('existingClaimedSelect').value;
+            if (!targetId) {
+                showSyncStatus("Select or enter a Game ID first.", true);
+                return;
+            }
+            const playerPayload = buildPlayerRecordPayload();
+            if (!playerPayload.name) {
+                showSyncStatus("Enter or select your player name before pushing.", true);
+                return;
+            }
+
+            try {
+                const gameRef = doc(db, "games", "Monopoly", "matches", targetId);
+                const snap = await getDoc(gameRef);
+                if (!snap.exists()) {
+                    showSyncStatus(`Game ID "${targetId}" does not exist yet. Use "Claim New ID" below to create it.`, true);
+                    return;
+                }
+
+                const gameData = snap.data();
+                const createdMs = gameData.createdAt?.toMillis ? gameData.createdAt.toMillis() : Date.parse(gameData.createdAt || 0);
+                const isExpired = (Date.now() - createdMs) > (24 * 60 * 60 * 1000);
+                const adminUser = await checkIsCurrentUserAdmin();
+
+                if ((gameData.status !== 'claimed' || isExpired) && !adminUser) {
+                    showSyncStatus("This game is over 24 hours old or already completed. Admin login is required to modify it.", true);
+                    return;
+                }
+
+                const existingPlayers = Array.isArray(gameData.players) ? [...gameData.players] : [];
+                const existingIdx = existingPlayers.findIndex(p => (p.name || '').toLowerCase() === playerPayload.name.toLowerCase());
+                if (existingIdx >= 0) {
+                    existingPlayers[existingIdx] = { ...existingPlayers[existingIdx], ...playerPayload };
+                } else {
+                    existingPlayers.push(playerPayload);
+                }
+
+                await updateDoc(gameRef, { players: existingPlayers });
+                selectedGameIdForShare = targetId;
+                showSyncStatus(`Saved ${playerPayload.name}'s score (${playerPayload.earnings.toLocaleString()}) to Game ${targetId}!`);
+                await loadFirebaseShareContext();
+            } catch (err) {
+                showSyncStatus(err.message || "Failed to push score. Admin may be required.", true);
+            }
+        });
+
+        // 2. Claim New Game ID (Staging Only)
+        document.getElementById('claimNewGameBtn').addEventListener('click', async () => {
+            await loadFirebaseShareContext();
+            const claimId = nextUnclaimedId;
+            const { yyyymmdd } = getTodayFormatted();
+            const playerPayload = buildPlayerRecordPayload();
+            const initialPlayers = playerPayload.name ? [playerPayload] : [];
+
+            try {
+                const gameRef = doc(db, "games", "Monopoly", "matches", claimId);
+                await setDoc(gameRef, {
+                    gameId: claimId,
+                    date: yyyymmdd,
+                    status: "claimed",
+                    createdAt: new Date(),
+                    players: initialPlayers
+                });
+
+                selectedGameIdForShare = claimId;
+                document.getElementById('manualGameIdInput').value = claimId;
+                showSyncStatus(
+                    playerPayload.name
+                        ? `Claimed new Game ID ${claimId} & added ${playerPayload.name}! Others can now join this ID.`
+                        : `Claimed new Game ID ${claimId}! Share this ID so players can push their counts.`
+                );
+                await loadFirebaseShareContext();
+            } catch (err) {
+                showSyncStatus(err.message || "Could not claim Game ID.", true);
+            }
+        });
+
+        // Share UI Event Listeners
+        document.getElementById('shareMemberSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                document.getElementById('sharePlayerNameInput').value = e.target.value;
+            }
+            updateSharePreviewUI();
+        });
+        document.getElementById('sharePlayerNameInput').addEventListener('input', updateSharePreviewUI);
+
+        document.getElementById('existingClaimedSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                document.getElementById('manualGameIdInput').value = e.target.value;
+                selectedGameIdForShare = e.target.value;
+            }
+            updateSharePreviewUI();
+        });
+        document.getElementById('manualGameIdInput').addEventListener('input', updateSharePreviewUI);
+
+        document.getElementById('useSuggestedGameBtn').addEventListener('click', () => {
+            const suggestedId = document.getElementById('claimedBannerId').textContent.trim();
+            if (suggestedId && suggestedId !== '--') {
+                document.getElementById('manualGameIdInput').value = suggestedId;
+                document.getElementById('existingClaimedSelect').value = suggestedId;
+                selectedGameIdForShare = suggestedId;
+                updateSharePreviewUI();
+            }
+        });
 
         function getDynamicShareLink() {
             const baseUrl = window.location.origin + window.location.pathname;
@@ -731,6 +1104,13 @@
             if (debtsArr.length > 0) params.set('debts', debtsArr.join(','));
             if (loansArr.length > 0) params.set('loans', loansArr.join(','));
 
+            const { resolvedName } = resolveMemberSpelling(document.getElementById('sharePlayerNameInput').value);
+            if (resolvedName) params.set('player', resolvedName);
+
+            const manualId = document.getElementById('manualGameIdInput').value.trim();
+            const targetId = manualId || selectedGameIdForShare || nextUnclaimedId;
+            if (targetId) params.set('gameId', targetId);
+
             const qs = params.toString();
             return qs ? `${baseUrl}?${qs}` : baseUrl;
         }
@@ -738,6 +1118,15 @@
         function loadStateFromUrl() {
             const params = new URLSearchParams(window.location.search);
             if (!params.toString()) return;
+
+            if (params.has('player')) {
+                document.getElementById('sharePlayerNameInput').value = params.get('player');
+            }
+            if (params.has('gameId')) {
+                const gId = params.get('gameId');
+                selectedGameIdForShare = gId;
+                document.getElementById('manualGameIdInput').value = gId;
+            }
 
             if (params.has('props')) {
                 const propTokens = params.get('props').split(',').map(Number);
@@ -831,7 +1220,10 @@
         });
 
         const shareModal = document.getElementById('shareModal');
-        const openShare = () => shareModal.classList.remove('hidden');
+        const openShare = async () => {
+            shareModal.classList.remove('hidden');
+            await loadFirebaseShareContext();
+        };
         const closeShare = () => shareModal.classList.add('hidden');
 
         document.getElementById('openShareModalBtn').addEventListener('click', openShare);
@@ -840,11 +1232,12 @@
 
         document.getElementById('shareLinkOnlyBtn').addEventListener('click', async () => {
             const shareUrl = getDynamicShareLink();
+            const summaryText = buildShareSummaryText();
             if (navigator.share) {
-                await navigator.share({ title: 'Monopoly Score Calculator', url: shareUrl });
+                await navigator.share({ title: 'Monopoly Score Calculator', text: summaryText, url: shareUrl });
             } else {
-                navigator.clipboard.writeText(shareUrl);
-                alert('State URL copied:\n' + shareUrl);
+                navigator.clipboard.writeText(summaryText);
+                alert('Share summary & URL copied:\n' + summaryText);
             }
             closeShare();
         });
@@ -912,9 +1305,7 @@
         });
 
         document.getElementById('shareBothBtn').addEventListener('click', async () => {
-            const data = calculateAll();
-            const shareUrl = getDynamicShareLink();
-            const captionText = `Monopoly Score Total: ${data.grandTotal.toLocaleString()} (${data.propCount} Cities, ${data.specialCount} Stations/Utilities).\nOpen Audit: ${shareUrl}`;
+            const captionText = buildShareSummaryText();
             try {
                 const blob = await captureTopScorecardBlob();
                 const file = new File([blob], 'monopoly-scorecard.png', { type: 'image/png' });
@@ -937,20 +1328,26 @@
 
         document.getElementById('copyPlainBtn').addEventListener('click', () => {
             const data = calculateAll();
-            const text = `Monopoly Score: ${data.grandTotal} | Cities: ${data.propCount} | Stations/Utils: ${data.specialCount} | Cash: ${data.cashTotal} | Net Loans: ${data.loanTotal - data.debtTotal}`;
+            const { resolvedName } = resolveMemberSpelling(document.getElementById('sharePlayerNameInput').value);
+            const prefix = resolvedName ? `Monopoly Score of ${resolvedName}: ` : `Monopoly Score: `;
+            const text = `${prefix}${data.grandTotal} | Cities: ${data.propCount} | Stations/Utils: ${data.specialCount} | Cash: ${data.cashTotal} | Net Loans: ${data.loanTotal - data.debtTotal}`;
             navigator.clipboard.writeText(text);
             alert('Plain text summary copied!');
         });
 
         document.getElementById('copyFormatBtn').addEventListener('click', () => {
             const data = calculateAll();
-            const formatted = `*VIP GAMERS - MONOPOLY AUDIT*\n*Total Net Worth:* ${data.grandTotal.toLocaleString()}\n*City Properties:* ${data.propTotal.toLocaleString()} (${data.propCount} Cities)\n*Stations & Utilities:* ${data.specialTotal.toLocaleString()} (${data.specialCount} Items)\n*Liquid Cash:* ${data.cashTotal.toLocaleString()}\n*Loaned Out:* ${data.loanTotal.toLocaleString()}\n*Debts Owed:* ${data.debtTotal.toLocaleString()}\n\nCalculated via VIP Gamers Hub: ${getDynamicShareLink()}`;
+            const { resolvedName } = resolveMemberSpelling(document.getElementById('sharePlayerNameInput').value);
+            const manualId = document.getElementById('manualGameIdInput').value.trim();
+            const targetId = manualId || selectedGameIdForShare || nextUnclaimedId;
+            const formatted = `*VIP GAMERS - MONOPOLY AUDIT*\n${resolvedName ? `*Player:* ${resolvedName}\n` : ''}${targetId ? `*Game ID:* ${targetId}\n` : ''}*Total Net Worth:* ${data.grandTotal.toLocaleString()}\n*City Properties:* ${data.propTotal.toLocaleString()} (${data.propCount} Cities)\n*Stations & Utilities:* ${data.specialTotal.toLocaleString()} (${data.specialCount} Items)\n*Liquid Cash:* ${data.cashTotal.toLocaleString()}\n*Loaned Out:* ${data.loanTotal.toLocaleString()}\n*Debts Owed:* ${data.debtTotal.toLocaleString()}\n\nCalculated via VIP Gamers Hub: ${getDynamicShareLink()}`;
             navigator.clipboard.writeText(formatted);
             alert('Formatted scorecard copied!');
         });
 
         loadStateFromUrl();
         calculateAll();
+        loadFirebaseShareContext();
     </script>
     
     <!-- Offline Service Worker Bootstrap -->

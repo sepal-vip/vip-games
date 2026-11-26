@@ -14,7 +14,6 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="icon" type="image/png" href="https://sepal-vip.github.io/vip-games/monoploy-icon.png">
     
-    <!-- Global Liquid Glass Stylesheet & Theme Controller -->
     <link rel="stylesheet" href="../web-info/global-style.css">
     <script src="../web-info/theme.js"></script>
 
@@ -28,7 +27,6 @@
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col selection:bg-purple-500 selection:text-white transition-colors duration-500 relative overflow-x-hidden">
     
-    <!-- Liquid Background Elements -->
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
 
@@ -57,7 +55,25 @@
                 <h1 class="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
                     Log Game Session Record
                 </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Select player members, choose past venues, and check off owned cities (22 cities, 6 stations, 28 total properties max).</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Complete a claimed game ID, paste calculator share links to auto-fill players, or record a fresh match.</p>
+            </div>
+
+            <!-- CLAIMED GAMES STAGING SELECTOR -->
+            <div id="claimedGamesPanel" class="hidden p-4 rounded-2xl border bg-purple-500/10 border-purple-500/30 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 flex items-center gap-1.5">
+                        <span class="material-icons text-base">pending_actions</span> Claimed Games Ready to Complete
+                    </span>
+                    <span id="claimedCountBadge" class="text-[10px] font-mono font-bold text-purple-600 dark:text-purple-300">0 active</span>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <select id="claimedGameSelect" class="flex-1 bg-white/70 dark:bg-slate-900 border border-purple-400/40 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-purple-500">
+                        <option value="">-- Select a Claimed Game ID to Auto-Fill --</option>
+                    </select>
+                    <button type="button" id="clearClaimedSelectionBtn" class="px-3 py-2 bg-white/50 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 transition">
+                        New Match ID
+                    </button>
+                </div>
             </div>
             
             <form id="matchForm" class="space-y-6">
@@ -84,7 +100,7 @@
 
                 <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 shadow-sm">
                     <div>
-                        <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Generated Document ID</span>
+                        <span id="gameIdModeLabel" class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Generated Document ID</span>
                         <code id="gameIdPreview" class="text-sm font-mono text-purple-600 dark:text-purple-400 font-bold">Select match date...</code>
                     </div>
                     <span class="material-icons text-slate-400 dark:text-slate-600">fingerprint</span>
@@ -112,7 +128,7 @@
                 <div id="formStatus" class="hidden text-xs p-3.5 rounded-2xl border"></div>
 
                 <button type="submit" id="submitBtn" class="w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3.5 rounded-2xl text-sm transition shadow-lg shadow-purple-600/20 border border-purple-400/30 flex items-center justify-center gap-2">
-                    <span class="material-icons text-base">save</span> Save Match Record
+                    <span class="material-icons text-base">save</span> Save &amp; Complete Match Record
                 </button>
             </form>
         </div>
@@ -121,30 +137,29 @@
     <script type="module">
         import { db, collection, doc, getDocs, setDoc } from "../web-info/firebase.js";
 
-        if (localStorage.getItem('debugging') === null) {
-            localStorage.setItem('debugging', '0');
-        }
-        function debugLog(...args) {
-            if (localStorage.getItem('debugging') === '1') {
-                console.log("[DEBUG:add.html]", ...args);
-            }
-        }
-        debugLog("Initializing Add Match page (22 Cities, 6 Stations, 28 Max Props)...");
-
         // Indian Edition Properties (Exact 22 cities across 8 color sets)
         const COLOR_SETS_DATA = [
-            { id: "brown", name: "Brown", badge: "bg-amber-900", cities: ["Guwahati", "Bhubaneswar"] },
-            { id: "light-blue", name: "Light Blue", badge: "bg-sky-400", cities: ["Panaji", "Agra", "Vadodara"] },
-            { id: "pink", name: "Pink", badge: "bg-pink-500", cities: ["Ludhiana", "Patna", "Bhopal"] },
-            { id: "orange", name: "Orange", badge: "bg-orange-500", cities: ["Indore", "Nagpur", "Kochi"] },
-            { id: "red", name: "Red", badge: "bg-red-500", cities: ["Lucknow", "Chandigarh", "Jaipur"] },
-            { id: "yellow", name: "Yellow", badge: "bg-yellow-400", cities: ["Pune", "Hyderabad", "Ahmedabad"] },
-            { id: "green", name: "Green", badge: "bg-emerald-500", cities: ["Kolkata", "Chennai", "Bengaluru"] },
-            { id: "dark-blue", name: "Dark Blue", badge: "bg-blue-600", cities: ["Delhi", "Mumbai"] }
+            { id: "brown", name: "Brown", badge: "bg-amber-900", houseCost: 50, cities: [{ name: "Guwahati", base: 60 }, { name: "Bhubaneswar", base: 60 }] },
+            { id: "light-blue", name: "Light Blue", badge: "bg-sky-400", houseCost: 50, cities: [{ name: "Panaji", base: 100 }, { name: "Agra", base: 100 }, { name: "Vadodara", base: 120 }] },
+            { id: "pink", name: "Pink", badge: "bg-pink-500", houseCost: 100, cities: [{ name: "Ludhiana", base: 140 }, { name: "Patna", base: 140 }, { name: "Bhopal", base: 160 }] },
+            { id: "orange", name: "Orange", badge: "bg-orange-500", houseCost: 100, cities: [{ name: "Indore", base: 180 }, { name: "Nagpur", base: 180 }, { name: "Kochi", base: 200 }] },
+            { id: "red", name: "Red", badge: "bg-red-500", houseCost: 150, cities: [{ name: "Lucknow", base: 220 }, { name: "Chandigarh", base: 220 }, { name: "Jaipur", base: 240 }] },
+            { id: "yellow", name: "Yellow", badge: "bg-yellow-400", houseCost: 150, cities: [{ name: "Pune", base: 260 }, { name: "Hyderabad", base: 260 }, { name: "Ahmedabad", base: 280 }] },
+            { id: "green", name: "Green", badge: "bg-emerald-500", houseCost: 200, cities: [{ name: "Kolkata", base: 300 }, { name: "Chennai", base: 300 }, { name: "Bengaluru", base: 320 }] },
+            { id: "dark-blue", name: "Dark Blue", badge: "bg-blue-600", houseCost: 200, cities: [{ name: "Delhi", base: 350 }, { name: "Mumbai", base: 400 }] }
         ];
+
+        const FLAT_CITIES = [];
+        COLOR_SETS_DATA.forEach(set => {
+            set.cities.forEach(c => {
+                FLAT_CITIES.push({ name: c.name, base: c.base, houseCost: set.houseCost });
+            });
+        });
 
         let registeredMembersList = [];
         let savedLocationsList = [];
+        let claimedGamesMap = new Map();
+        let lockedClaimedGameId = null;
         let playerCardCounter = 0;
 
         const matchDate = document.getElementById('matchDate');
@@ -152,11 +167,94 @@
         const savedLocSelect = document.getElementById('savedLocSelect');
         const locCountBadge = document.getElementById('locCountBadge');
         const gameIdPreview = document.getElementById('gameIdPreview');
+        const gameIdModeLabel = document.getElementById('gameIdModeLabel');
         const playerRowsContainer = document.getElementById('playerRowsContainer');
         const formStatus = document.getElementById('formStatus');
         const submitBtn = document.getElementById('submitBtn');
 
         matchDate.value = new Date().toISOString().split('T')[0];
+
+        function resolveMemberSpelling(rawName) {
+            const cleaned = (rawName || '').trim();
+            if (!cleaned) return { matchedMember: '', isMember: false, correctedFrom: null };
+            const exact = registeredMembersList.find(m => m === cleaned);
+            if (exact) return { matchedMember: exact, isMember: true, correctedFrom: null };
+            const caseMatch = registeredMembersList.find(m => m.toLowerCase() === cleaned.toLowerCase());
+            if (caseMatch) return { matchedMember: caseMatch, isMember: true, correctedFrom: cleaned };
+            return { matchedMember: cleaned, isMember: false, correctedFrom: null };
+        }
+
+        function decodeCalculatorLink(urlStr) {
+            try {
+                const urlObj = new URL(urlStr.trim(), window.location.origin);
+                const params = urlObj.searchParams;
+                if (!params.toString()) return null;
+
+                let propTotal = 0;
+                const ownedCities = [];
+
+                if (params.has('props')) {
+                    const tokens = params.get('props').split(',').map(Number);
+                    for (let i = 0; i < tokens.length; i += 2) {
+                        const fIdx = tokens[i];
+                        const houses = tokens[i + 1] !== undefined ? tokens[i + 1] : 0;
+                        const cityMeta = FLAT_CITIES[fIdx];
+                        if (cityMeta) {
+                            ownedCities.push(cityMeta.name);
+                            propTotal += cityMeta.base + (houses * cityMeta.houseCost);
+                        }
+                    }
+                }
+
+                let specialTotal = 0;
+                let specialCount = 0;
+                if (params.has('specials')) {
+                    const sTokens = params.get('specials').split(',').filter(Boolean);
+                    sTokens.forEach(tok => {
+                        if (tok.startsWith('u')) {
+                            specialTotal += 150;
+                            specialCount++;
+                        } else if (tok.startsWith('s')) {
+                            specialTotal += 200;
+                            specialCount++;
+                        }
+                    });
+                }
+
+                let cashTotal = 0;
+                if (params.has('cash_counted')) {
+                    params.get('cash_counted').split(',').forEach(pair => {
+                        const [note, cnt] = pair.split(':').map(Number);
+                        if (!isNaN(note) && !isNaN(cnt)) cashTotal += note * cnt;
+                    });
+                } else if (params.has('cash_total')) {
+                    cashTotal = parseFloat(params.get('cash_total')) || 0;
+                }
+
+                let debtTotal = 0;
+                if (params.has('debts')) {
+                    params.get('debts').split(',').forEach(d => { debtTotal += parseFloat(d) || 0; });
+                }
+
+                let loanTotal = 0;
+                if (params.has('loans')) {
+                    params.get('loans').split(',').forEach(l => { loanTotal += parseFloat(l) || 0; });
+                }
+
+                const grandTotal = propTotal + specialTotal + cashTotal + loanTotal - debtTotal;
+
+                return {
+                    player: params.get('player') || '',
+                    gameId: params.get('gameId') || '',
+                    earnings: grandTotal,
+                    citiesCount: ownedCities.length,
+                    stationsCount: specialCount,
+                    ownedCities
+                };
+            } catch (_) {
+                return null;
+            }
+        }
 
         async function initPage() {
             try {
@@ -174,24 +272,38 @@
                 registeredMembersList = Array.from(new Set(fetchedMembers)).sort();
 
                 const locSet = new Set();
+                claimedGamesMap.clear();
+
                 matchesSnap.forEach(d => {
-                    const loc = d.data()?.location;
+                    const data = d.data() || {};
+                    const loc = data.location;
                     if (loc && typeof loc === 'string' && loc.trim() !== '') {
                         locSet.add(loc.trim());
                     }
+                    if (data.status === 'claimed') {
+                        claimedGamesMap.set(d.id, { id: d.id, ...data });
+                    }
                 });
+
                 savedLocationsList = Array.from(locSet).sort();
-                debugLog("Extracted saved locations:", savedLocationsList);
                 populateLocationsDropdown();
+                populateClaimedGamesDropdown();
             } catch(e) {
-                debugLog("Failed to load members or locations:", e);
                 locCountBadge.textContent = "Offline/Default venues";
             }
 
-            updateGameIdPreview();
-            createPlayerRow();
-            createPlayerRow();
-            createPlayerRow();
+            await updateGameIdPreview();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const preselectGameId = urlParams.get('game') || urlParams.get('gameId');
+            if (preselectGameId && claimedGamesMap.has(preselectGameId)) {
+                document.getElementById('claimedGameSelect').value = preselectGameId;
+                loadClaimedGameIntoForm(preselectGameId);
+            } else {
+                createPlayerRow();
+                createPlayerRow();
+                createPlayerRow();
+            }
         }
 
         function populateLocationsDropdown() {
@@ -200,14 +312,73 @@
                 savedLocationsList.map(loc => `<option value="${loc}">${loc}</option>`).join('');
         }
 
+        function populateClaimedGamesDropdown() {
+            const panel = document.getElementById('claimedGamesPanel');
+            const select = document.getElementById('claimedGameSelect');
+            const badge = document.getElementById('claimedCountBadge');
+
+            if (claimedGamesMap.size === 0) {
+                panel.classList.add('hidden');
+                return;
+            }
+
+            panel.classList.remove('hidden');
+            badge.textContent = `${claimedGamesMap.size} active`;
+            const sorted = Array.from(claimedGamesMap.values()).reverse();
+            select.innerHTML = `<option value="">-- Select a Claimed Game ID to Auto-Fill --</option>` +
+                sorted.map(g => `<option value="${g.id}">${g.id} (${(g.players || []).length} players synced)</option>`).join('');
+        }
+
+        function loadClaimedGameIntoForm(gameId) {
+            const game = claimedGamesMap.get(gameId);
+            if (!game) return;
+
+            lockedClaimedGameId = gameId;
+            if (game.date) matchDate.value = game.date;
+            if (game.location) locationInput.value = game.location;
+
+            gameIdModeLabel.textContent = "Completing Claimed Document ID";
+            gameIdPreview.textContent = `games/Monopoly/matches/${gameId}`;
+            gameIdPreview.dataset.id = gameId;
+
+            playerRowsContainer.innerHTML = '';
+            playerCardCounter = 0;
+
+            const stagedPlayers = Array.isArray(game.players) ? game.players : [];
+            if (stagedPlayers.length > 0) {
+                stagedPlayers.forEach(p => createPlayerRow(p));
+            }
+            while (document.querySelectorAll('.player-card').length < 2) {
+                createPlayerRow();
+            }
+        }
+
+        document.getElementById('claimedGameSelect').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadClaimedGameIntoForm(e.target.value);
+            }
+        });
+
+        document.getElementById('clearClaimedSelectionBtn').addEventListener('click', async () => {
+            lockedClaimedGameId = null;
+            document.getElementById('claimedGameSelect').value = '';
+            gameIdModeLabel.textContent = "Generated Document ID";
+            await updateGameIdPreview();
+            playerRowsContainer.innerHTML = '';
+            playerCardCounter = 0;
+            createPlayerRow();
+            createPlayerRow();
+            createPlayerRow();
+        });
+
         savedLocSelect.addEventListener('change', () => {
             if (savedLocSelect.value) {
                 locationInput.value = savedLocSelect.value;
-                debugLog("Selected pre-used location:", savedLocSelect.value);
             }
         });
 
         async function updateGameIdPreview() {
+            if (lockedClaimedGameId) return;
             if (!matchDate.value) return;
             const parts = matchDate.value.split('-');
             const formattedDate = `${parts[2]}-${parts[1]}-${parts[0]}`;
@@ -221,7 +392,6 @@
                 const calculatedId = `${formattedDate}-${indexStr}`;
                 gameIdPreview.textContent = `games/Monopoly/matches/${calculatedId}`;
                 gameIdPreview.dataset.id = calculatedId;
-                debugLog("Generated game ID:", calculatedId);
             } catch (err) {
                 const fallbackId = `${formattedDate}-01`;
                 gameIdPreview.textContent = `games/Monopoly/matches/${fallbackId}`;
@@ -229,9 +399,11 @@
             }
         }
 
-        function createPlayerRow(initialEarnings = 0) {
+        function createPlayerRow(prefill = null) {
             playerCardCounter++;
             const cardId = `pCard_${playerCardCounter}`;
+            const initialEarnings = prefill ? (prefill.earnings ?? prefill.cash ?? 0) : 0;
+
             const card = document.createElement('div');
             card.className = "player-card bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 shadow-xl";
             card.dataset.cardId = cardId;
@@ -239,7 +411,10 @@
                 <!-- Player Name, Dropdown & Cash Input -->
                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div class="flex-1 w-full space-y-1">
-                        <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Select Member / Custom Guest</label>
+                        <div class="flex items-center justify-between">
+                            <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Select Member / Custom Guest</label>
+                            <span class="spell-check-badge text-[10px] font-bold text-slate-400"></span>
+                        </div>
                         <select class="member-select bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white w-full focus:outline-none focus:border-purple-500 shadow-inner">
                             <option value="">-- Choose Registered Member --</option>
                             ${registeredMembersList.map(m => `<option value="${m}">${m}</option>`).join('')}
@@ -260,20 +435,20 @@
                         </button>
                     </div>
                 </div>
-                <!-- Optional Score URL -->
+                <!-- Optional Score URL (Auto-Fills Card When Pasted) -->
                 <div class="space-y-1">
-                    <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                        <span class="material-icons text-xs text-sky-500">link</span> Optional Calculator Score Link
+                    <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                        <span class="flex items-center gap-1"><span class="material-icons text-xs text-sky-500">link</span> Calculator Score Link (Paste to Auto-Fill)</span>
+                        <span class="link-autofill-status text-[10px] font-bold text-emerald-500"></span>
                     </label>
-                    <input type="url" class="player-score-link bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs text-sky-600 dark:text-sky-300 w-full placeholder-slate-400 focus:outline-none focus:border-sky-500 shadow-inner" placeholder="https://.../count.html?props=... (Optional)">
+                    <input type="url" class="player-score-link bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 text-xs text-sky-600 dark:text-sky-300 w-full placeholder-slate-400 focus:outline-none focus:border-sky-500 shadow-inner" placeholder="https://.../count.html?props=... (Auto-fills player & assets)">
                 </div>
-                <!-- Color Groups and Cities Drawer Section (22 Cities, 6 Stations, 28 Total) -->
+                <!-- Color Groups and Cities Drawer Section -->
                 <div class="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-900">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-wider">Tap Color Group to Select Cities</span>
                         <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 font-bold player-prop-counter">0 / 28 Total Props</span>
                     </div>
-                    <!-- 8 Color Group Buttons -->
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                         ${COLOR_SETS_DATA.map(set => `
                             <button type="button" data-group-id="${set.id}" class="color-group-btn p-2 rounded-xl border text-left text-[11px] font-bold transition flex items-center justify-between bg-white/30 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 hover:border-purple-400">
@@ -285,7 +460,6 @@
                             </button>
                         `).join('')}
                     </div>
-                    <!-- Single Drawer Container: Accordion -->
                     <div class="cities-drawers-container space-y-2">
                         ${COLOR_SETS_DATA.map(set => `
                             <div id="drawer_${cardId}_${set.id}" class="city-set-drawer hidden bg-white/60 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 space-y-2 shadow-inner">
@@ -304,17 +478,16 @@
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-                                    ${set.cities.map(cityName => `
+                                    ${set.cities.map(c => `
                                         <label class="flex items-center gap-2 bg-white/40 dark:bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800/80 cursor-pointer hover:border-purple-300">
-                                            <input type="checkbox" data-city-name="${cityName}" data-set-id="${set.id}" class="city-checkbox w-3.5 h-3.5 rounded accent-purple-500">
-                                            <span class="text-[11px] text-slate-700 dark:text-slate-300 font-medium">${cityName}</span>
+                                            <input type="checkbox" data-city-name="${c.name}" data-set-id="${set.id}" class="city-checkbox w-3.5 h-3.5 rounded accent-purple-500">
+                                            <span class="text-[11px] text-slate-700 dark:text-slate-300 font-medium">${c.name}</span>
                                         </label>
                                     `).join('')}
                                 </div>
                             </div>
                         `).join('')}
                     </div>
-                    <!-- Number Inputs: 22 Max Cities, 6 Max Stations -->
                     <div class="grid grid-cols-2 gap-3 pt-1">
                         <div>
                             <label class="block text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold">Cities Count (Max 22)</label>
@@ -330,20 +503,54 @@
 
             const select = card.querySelector('.member-select');
             const customGuestName = card.querySelector('.custom-guest-name');
+            const spellBadge = card.querySelector('.spell-check-badge');
             const removeBtn = card.querySelector('.remove-row-btn');
             const toggleNegBtn = card.querySelector('.toggle-neg-btn');
             const earningsInput = card.querySelector('.player-earnings');
+            const scoreLinkInput = card.querySelector('.player-score-link');
+            const linkStatus = card.querySelector('.link-autofill-status');
             const cInput = card.querySelector('.cities-input');
             const sInput = card.querySelector('.stations-input');
             const counter = card.querySelector('.player-prop-counter');
+
+            const applyPlayerNameWithSpellCheck = (rawName) => {
+                if (!rawName) return;
+                const { matchedMember, isMember, correctedFrom } = resolveMemberSpelling(rawName);
+                if (isMember) {
+                    select.value = matchedMember;
+                    customGuestName.classList.add('hidden');
+                    customGuestName.required = false;
+                    spellBadge.textContent = correctedFrom
+                        ? `Auto-corrected "${correctedFrom}" -> ${matchedMember}`
+                        : `Verified Member`;
+                    spellBadge.className = "spell-check-badge text-[10px] font-bold text-emerald-500";
+                } else {
+                    select.value = 'GUEST_CUSTOM';
+                    customGuestName.classList.remove('hidden');
+                    customGuestName.required = true;
+                    customGuestName.value = matchedMember;
+                    spellBadge.textContent = "Guest (Not in Member List)";
+                    spellBadge.className = "spell-check-badge text-[10px] font-bold text-amber-500";
+                }
+            };
+
+            customGuestName.addEventListener('blur', () => {
+                if (customGuestName.value.trim()) {
+                    applyPlayerNameWithSpellCheck(customGuestName.value);
+                }
+            });
 
             select.addEventListener('change', () => {
                 if (select.value === 'GUEST_CUSTOM') {
                     customGuestName.classList.remove('hidden');
                     customGuestName.required = true;
+                    spellBadge.textContent = "Guest Mode";
+                    spellBadge.className = "spell-check-badge text-[10px] font-bold text-amber-500";
                 } else {
                     customGuestName.classList.add('hidden');
                     customGuestName.required = false;
+                    spellBadge.textContent = select.value ? "Verified Member" : "";
+                    spellBadge.className = "spell-check-badge text-[10px] font-bold text-emerald-500";
                 }
             });
 
@@ -375,6 +582,53 @@
                 });
                 updatePropsCounter();
             };
+
+            const applyOwnedCitiesList = (cityNames = []) => {
+                const normalized = new Set(cityNames.map(n => n.toLowerCase()));
+                card.querySelectorAll('.city-checkbox').forEach(cb => {
+                    cb.checked = normalized.has(cb.dataset.cityName.toLowerCase());
+                });
+                syncCheckedCities();
+            };
+
+            // Auto-fill card whenever a calculator link is pasted/entered
+            const handleScoreLinkInput = () => {
+                const rawUrl = scoreLinkInput.value.trim();
+                if (!rawUrl) {
+                    linkStatus.textContent = "";
+                    return;
+                }
+                const decoded = decodeCalculatorLink(rawUrl);
+                if (!decoded) return;
+
+                if (decoded.player) {
+                    applyPlayerNameWithSpellCheck(decoded.player);
+                }
+                earningsInput.value = decoded.earnings;
+                if (decoded.earnings < 0) {
+                    earningsInput.classList.remove('text-emerald-600', 'dark:text-emerald-400');
+                    earningsInput.classList.add('text-rose-500');
+                } else {
+                    earningsInput.classList.remove('text-rose-500');
+                    earningsInput.classList.add('text-emerald-600', 'dark:text-emerald-400');
+                }
+
+                applyOwnedCitiesList(decoded.ownedCities);
+                if (decoded.ownedCities.length === 0 && decoded.citiesCount > 0) {
+                    cInput.value = decoded.citiesCount;
+                }
+                sInput.value = decoded.stationsCount;
+                updatePropsCounter();
+
+                if (decoded.gameId && claimedGamesMap.has(decoded.gameId) && !lockedClaimedGameId) {
+                    document.getElementById('claimedGameSelect').value = decoded.gameId;
+                }
+
+                linkStatus.textContent = `Auto-filled (${decoded.earnings.toLocaleString()})`;
+            };
+
+            scoreLinkInput.addEventListener('input', handleScoreLinkInput);
+            scoreLinkInput.addEventListener('paste', () => setTimeout(handleScoreLinkInput, 20));
 
             card.querySelectorAll('.color-group-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -440,15 +694,30 @@
             });
 
             playerRowsContainer.appendChild(card);
+
+            // Apply prefill data if loading from a claimed game
+            if (prefill) {
+                if (prefill.name) applyPlayerNameWithSpellCheck(prefill.name);
+                if (prefill.scoreUrl) scoreLinkInput.value = prefill.scoreUrl;
+                if (Array.isArray(prefill.ownedCities) && prefill.ownedCities.length > 0) {
+                    applyOwnedCitiesList(prefill.ownedCities);
+                } else if (typeof prefill.cities === 'number') {
+                    cInput.value = prefill.cities;
+                }
+                if (typeof prefill.stations === 'number') {
+                    sInput.value = prefill.stations;
+                }
+                updatePropsCounter();
+            }
         }
 
         matchDate.addEventListener('change', updateGameIdPreview);
-        document.getElementById('addPlayerRowBtn').addEventListener('click', () => createPlayerRow(0));
+        document.getElementById('addPlayerRowBtn').addEventListener('click', () => createPlayerRow(null));
 
         // Submit Match Handler
         document.getElementById('matchForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const customGameId = gameIdPreview.dataset.id;
+            const customGameId = lockedClaimedGameId || gameIdPreview.dataset.id;
             if (!customGameId) return;
 
             const playerCards = document.querySelectorAll('.player-card');
@@ -503,6 +772,7 @@
                     gameId: customGameId,
                     date: matchDate.value,
                     location: locationInput.value.trim(),
+                    status: "completed",
                     players: playersData,
                     createdAt: new Date().toISOString()
                 };
@@ -510,14 +780,14 @@
                 await setDoc(doc(db, "games", "Monopoly", "matches", customGameId), matchData);
                 formStatus.classList.remove('hidden');
                 formStatus.className = "text-xs p-3.5 rounded-2xl border bg-emerald-500/10 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-300 border-emerald-500/30";
-                formStatus.textContent = `Match record ${customGameId} successfully logged! Redirecting...`;
+                formStatus.textContent = `Match record ${customGameId} successfully completed! Redirecting...`;
                 setTimeout(() => window.location.href = `view.html?game=${encodeURIComponent(customGameId)}`, 1200);
             } catch (err) {
                 formStatus.classList.remove('hidden');
                 formStatus.className = "text-xs p-3.5 rounded-2xl border bg-rose-500/10 dark:bg-rose-950/80 text-rose-600 dark:text-rose-300 border-rose-500/30";
                 formStatus.textContent = err.message || "Failed to save match record.";
                 submitBtn.disabled = false;
-                submitBtn.textContent = "Save Match Record";
+                submitBtn.textContent = "Save & Complete Match Record";
             }
         });
 
