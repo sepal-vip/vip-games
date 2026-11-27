@@ -152,6 +152,14 @@
                         </button>
                     </div>
 
+                    <!-- Survey Speed Die Toggle -->
+                    <div class="flex justify-center">
+                        <button type="button" id="btnSvToggleSpeedDie" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300">
+                            <span class="material-icons text-sm">speed</span>
+                            <span id="svSpeedDieLabel">Use Speed Die (+$1,000)</span>
+                        </button>
+                    </div>
+
                     <!-- Rolled Values Readout -->
                     <div class="flex items-center justify-center gap-3 font-mono">
                         <div id="svDie1" class="w-14 h-14 rounded-2xl border-2 border-amber-500 bg-amber-500/15 flex items-center justify-center text-2xl font-black text-white">-</div>
@@ -418,7 +426,7 @@
                 <div class="flex items-center gap-2">
                     <button type="button" id="btnTogglePlayerSpeedDie" class="px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400">
                         <span class="material-icons text-[12px]">speed</span>
-                        <span id="speedDieStatusLabel">Unlock Speed Die ($1000)</span>
+                        <span id="speedDieStatusLabel">Use Speed Die (+$1,000)</span>
                     </button>
                     <div id="jailStatusIndicator" class="hidden px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-400 text-[10px] font-bold border border-rose-500/30">
                         In Jail
@@ -1090,10 +1098,42 @@
                     const p = roomData.players[svPlayer];
                     document.getElementById('svJailBanner').classList.toggle('hidden', !p?.inJail);
                     document.getElementById('svSpeedWrap').classList.toggle('hidden', !p?.hasSpeedDie);
+                    updateSurveySpeedDieButton();
                     goToSurveyStep(2);
                 };
             });
         }
+
+        function updateSurveySpeedDieButton() {
+            const p = roomData?.players?.[svPlayer];
+            if (!p) return;
+            const active = !!p.hasSpeedDie;
+            const btn = document.getElementById('btnSvToggleSpeedDie');
+            const label = document.getElementById('svSpeedDieLabel');
+            label.textContent = active ? 'Stop Speed Die (Pay -$1,000)' : 'Use Speed Die (+$1,000)';
+            btn.className = active
+                ? 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-amber-500/20 border-amber-500/40 text-amber-300'
+                : 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300';
+            document.getElementById('svSpeedWrap').classList.toggle('hidden', !active);
+        }
+
+        document.getElementById('btnSvToggleSpeedDie').onclick = async () => {
+            const p = roomData?.players?.[svPlayer];
+            if (!p) return;
+            const enabling = !p.hasSpeedDie;
+            p.cash = Number(p.cash || 0) + (enabling ? 1000 : -1000);
+            p.hasSpeedDie = enabling;
+            const logText = enabling
+                ? `${svPlayer} started using Speed Die and received $1,000`
+                : `${svPlayer} stopped using Speed Die and paid back $1,000`;
+            await updateDoc(roomRef, {
+                players: roomData.players,
+                logs: [{ time: new Date().toLocaleTimeString(), text: logText, actor: svPlayer, _ts: Date.now() }, ...(roomData.logs || [])]
+            });
+            updateSurveySpeedDieButton();
+            resetSurveyDice();
+            spawnTargetedPopup(enabling ? "Speed Die Enabled" : "Speed Die Stopped", logText, "speed", enabling ? "emerald" : "amber");
+        };
 
         function resetSurveyDice() {
             svRollStage = 1;
@@ -1565,7 +1605,7 @@
             const p = roomData?.players?.[dicePlayerSelect.value];
             if (!p) return;
             const active = !!p.hasSpeedDie;
-            speedDieStatusLabel.textContent = active ? 'Speed Die: ACTIVE (Refund $1000)' : 'Unlock Speed Die ($1000)';
+            speedDieStatusLabel.textContent = active ? 'Stop Speed Die (Pay -$1,000)' : 'Use Speed Die (+$1,000)';
             btnTogglePlayerSpeedDie.className = active
                 ? 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-amber-500/20 border-amber-500/40 text-amber-400'
                 : 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400';
@@ -1578,12 +1618,18 @@
             const p = roomData?.players?.[name];
             if (!p) return;
             const enabling = !p.hasSpeedDie;
-            if (!confirm(`${enabling ? 'Unlock' : 'Revoke'} Speed Die for ${name}? ${enabling ? 'Deducts $1,000' : 'Refunds $1,000'}.`)) return;
-            p.cash += enabling ? -1000 : 1000;
+            p.cash = Number(p.cash || 0) + (enabling ? 1000 : -1000);
             p.hasSpeedDie = enabling;
-            await updateDoc(roomRef, { players: roomData.players });
+            const logText = enabling
+                ? `${name} started using Speed Die and received $1,000`
+                : `${name} stopped using Speed Die and paid back $1,000`;
+            await updateDoc(roomRef, {
+                players: roomData.players,
+                logs: [{ time: new Date().toLocaleTimeString(), text: logText, actor: name, _ts: Date.now() }, ...(roomData.logs || [])]
+            });
             updateSpeedDieUnlockButton();
             resetKeypad();
+            spawnTargetedPopup(enabling ? "Speed Die Enabled" : "Speed Die Stopped", logText, "speed", enabling ? "emerald" : "amber");
         };
 
         function handlePcDiceInput(value) {
