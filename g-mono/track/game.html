@@ -221,14 +221,17 @@
                                     <option value="buy">Buy Property</option>
                                     <option value="rent">Pay Rent</option>
                                     <option value="build">Build Houses / Motel / Hotel</option>
+                                    <option value="chance">Draw Chance Card</option>
+                                    <option value="community">Draw Community Chest Card</option>
                                     <option value="loan">Take Bank Loan</option>
                                     <option value="repay">Repay Bank Loan</option>
                                     <option value="player_loan">Borrow Loan From Player</option>
                                     <option value="repay_player_loan">Repay Player Loan</option>
                                     <option value="salary">Collect Salary ($200)</option>
-                                    <option value="collect">Collect Chance / Community</option>
+                                    <option value="collect">Collect Bank Money</option>
                                     <option value="pay_chance">Pay Tax / Card Fee</option>
                                     <option value="collect_all">Collect $10 From All</option>
+                                    <option value="pay_all">Pay $50 To All (Chairman)</option>
                                     <option value="repairs">Pay Repairs Tax</option>
                                 </select>
                             </div>
@@ -524,14 +527,17 @@
                         <option value="buy">Buy Property</option>
                         <option value="rent">Pay Rent</option>
                         <option value="build">Build Houses / Motel / Hotel</option>
+                        <option value="chance">Draw Chance Card</option>
+                        <option value="community">Draw Community Chest Card</option>
                         <option value="loan">Take Bank Loan</option>
                         <option value="repay">Repay Bank Loan</option>
                         <option value="player_loan">Borrow Loan From Player</option>
                         <option value="repay_player_loan">Repay Player Loan</option>
                         <option value="salary">Collect Salary ($200)</option>
-                        <option value="collect">Collect Chance / Community</option>
-                        <option value="pay_chance">Pay Chance / Community Fee</option>
+                        <option value="collect">Collect Bank Money</option>
+                        <option value="pay_chance">Pay Tax / Card Fee</option>
                         <option value="collect_all">Collect $10 From All</option>
+                        <option value="pay_all">Pay $50 To All (Chairman)</option>
                         <option value="repairs">Pay Repairs Tax</option>
                         <option value="jail_fee">Get Out of Jail ($100)</option>
                     </select>
@@ -621,21 +627,21 @@
 
     <div id="communityCardModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-amber-500/40 text-center">
-            <div class="flex justify-end">
+            <div class="flex items-center justify-between">
+                <div class="flex gap-1.5">
+                    <button type="button" id="btnSwitchToChanceDeck" class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition">Chance</button>
+                    <button type="button" id="btnSwitchToCommunityDeck" class="px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border transition">Community</button>
+                </div>
                 <button type="button" id="btnCloseCardModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
-            <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
-                <span class="material-icons text-2xl">help_outline</span>
+            <div id="cardModalIconWrap" class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
+                <span id="cardModalIcon" class="material-icons text-2xl">help_outline</span>
             </div>
-            <h3 id="cardModalTitle" class="text-sm font-black text-slate-100 uppercase tracking-wider">Community Chest Landed</h3>
-            <p class="text-xs text-slate-400">Choose the card instruction:</p>
-            <div class="space-y-2 text-xs font-bold">
-                <button type="button" id="btnCardSalary" class="w-full py-2.5 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 rounded-xl transition">Bank Dividend / Prize (+$100)</button>
-                <button type="button" id="btnCardPayFee" class="w-full py-2.5 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 rounded-xl transition">Doctor / School Fee (-$50)</button>
-                <button type="button" id="btnCardBirthday" class="w-full py-2.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-xl transition">Birthday! Collect $10 From Each</button>
-                <button type="button" id="btnCardRepairsA" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $100/Hotel, $20/House</button>
-                <button type="button" id="btnCardRepairsB" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $115/Hotel, $23/House</button>
+            <div>
+                <h3 id="cardModalTitle" class="text-sm font-black text-slate-100 uppercase tracking-wider">Chance Card</h3>
+                <p id="cardModalSubtitle" class="text-xs text-slate-400 mt-0.5">Select the drawn card to auto-calculate:</p>
             </div>
+            <div id="cardPresetsContainer" class="space-y-2 text-xs font-bold max-h-72 overflow-y-auto custom-scroll pr-1"></div>
         </div>
     </div>
 
@@ -952,6 +958,46 @@
             return null;
         }
 
+        // Auto-calculate building repairs:
+        // Level 5 = Hotel (hotelRate), Level 2.5 = Motel (half of hotelRate), Level 1-4 = Houses (lvl * houseRate)
+        function calculateRepairsTotal(playerName, hotelRate, houseRate) {
+            const p = roomData?.players?.[playerName];
+            let total = 0;
+            (p?.properties || []).forEach(pr => {
+                const lvl = typeof pr === 'object' ? Number(pr.level || 0) : 0;
+                if (lvl === 5) total += hotelRate;
+                else if (lvl === 2.5) total += (hotelRate / 2);
+                else if (lvl > 0) total += lvl * houseRate;
+            });
+            return Math.round(total);
+        }
+
+        function getDeckPresets(deckType, playerName) {
+            if (deckType === 'community') {
+                const commRepairs = calculateRepairsTotal(playerName, 100, 25);
+                return [
+                    { label: "Bank Error in Your Favor (+$200)", action: "collect", amount: 200, color: "emerald" },
+                    { label: "Life Insurance / Tax Refund / Sale (+$100)", action: "collect", amount: 100, color: "emerald" },
+                    { label: "Consultancy Fee / Income Tax Refund (+$25)", action: "collect", amount: 25, color: "emerald" },
+                    { label: "Beauty Contest Prize (+$10)", action: "collect", amount: 10, color: "emerald" },
+                    { label: "It's Your Birthday! (+$10 From Each)", action: "collect_all", amount: 10, color: "sky" },
+                    { label: "Hospital Fees (-$100)", action: "pay_chance", amount: 100, color: "rose" },
+                    { label: "Doctor's / School Fees (-$50)", action: "pay_chance", amount: 50, color: "rose" },
+                    { label: `Street Repairs: $100/Hotel, $50/Motel, $25/House (-$${commRepairs})`, action: "repairs", amount: commRepairs, color: "amber" }
+                ];
+            }
+            const chanceRepairs = calculateRepairsTotal(playerName, 115, 40);
+            return [
+                { label: "Building Loan Matures (+$150)", action: "collect", amount: 150, color: "emerald" },
+                { label: "Bank Pays Dividend (+$50)", action: "collect", amount: 50, color: "emerald" },
+                { label: "Advance to GO (+$200)", action: "salary", amount: 200, color: "emerald" },
+                { label: "Chairman of the Board (-$50 To Each)", action: "pay_all", amount: 50, color: "rose" },
+                { label: "Speeding Fine (-$15)", action: "pay_chance", amount: 15, color: "rose" },
+                { label: "Poor Tax (-$15)", action: "pay_chance", amount: 15, color: "rose" },
+                { label: `General Repairs: $115/Hotel, $57.5/Motel, $40/House (-$${chanceRepairs})`, action: "repairs", amount: chanceRepairs, color: "amber" }
+            ];
+        }
+
         async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, loanAmount }) {
             if (!roomData || !roomData.players || !roomData.players[actingPlayer]) return;
             const updatedPlayers = JSON.parse(JSON.stringify(roomData.players));
@@ -961,7 +1007,7 @@
             p.loans = Number(p.loans || 0);
             p.properties = p.properties || [];
 
-            if (action === 'none') return;
+            if (action === 'none' || action === 'chance' || action === 'community') return;
 
             let logText = "";
             if (isSplit && loanAmount > 0) p.loans += loanAmount;
@@ -999,6 +1045,17 @@
                 });
                 p.cash += collected;
                 logText = `${actingPlayer} collected $${collected} ($${perPlayer} each) from other players`;
+            } else if (action === 'pay_all') {
+                const perPlayer = totalAmount || 50;
+                let paidOut = 0;
+                Object.keys(updatedPlayers).forEach(otherName => {
+                    if (otherName !== actingPlayer) {
+                        updatedPlayers[otherName].cash = Number(updatedPlayers[otherName].cash || 0) + perPlayer;
+                        paidOut += perPlayer;
+                    }
+                });
+                p.cash -= paidOut;
+                logText = `${actingPlayer} paid $${paidOut} ($${perPlayer} each) to other players`;
             } else if (action === 'pay_chance' || action === 'jail_fee' || action === 'repairs') {
                 p.cash -= cashPayment;
                 logText = `${actingPlayer} paid $${totalAmount}`;
@@ -1328,25 +1385,7 @@
                 amountInp.value = 200;
                 syncSurveyFormFields();
             } else if (tile.type === 'community' || tile.type === 'chance') {
-                actionSel.value = 'collect';
-                amountInp.value = 100;
-                syncSurveyFormFields();
-                quickBox.innerHTML = `
-                    <div class="grid grid-cols-2 gap-2 text-xs font-bold">
-                        <button type="button" data-card-preset="collect:100" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Collect +$100</button>
-                        <button type="button" data-card-preset="pay_chance:50" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30">Pay -$50</button>
-                        <button type="button" data-card-preset="collect_all:10" class="py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30">Birthday +$10/ea</button>
-                        <button type="button" data-card-preset="none:0" class="py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">Move / No Cash</button>
-                    </div>
-                `;
-                quickBox.querySelectorAll('[data-card-preset]').forEach(b => {
-                    b.onclick = () => {
-                        const [act, amt] = b.dataset.cardPreset.split(':');
-                        actionSel.value = act;
-                        amountInp.value = amt;
-                        syncSurveyFormFields();
-                    };
-                });
+                renderSurveyDeckPresets(tile.type);
             } else {
                 actionSel.value = 'none';
                 amountInp.value = 0;
@@ -1354,8 +1393,49 @@
             }
         }
 
+        function renderSurveyDeckPresets(deckType) {
+            const actionSel = document.getElementById('svActionSelect');
+            const amountInp = document.getElementById('svAmountInput');
+            const quickBox = document.getElementById('svQuickChoices');
+            const presets = getDeckPresets(deckType, svPlayer);
+
+            const colorClasses = {
+                emerald: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30",
+                rose: "bg-rose-500/20 text-rose-300 border-rose-500/30 hover:bg-rose-500/30",
+                sky: "bg-sky-500/20 text-sky-300 border-sky-500/30 hover:bg-sky-500/30",
+                amber: "bg-amber-500/20 text-amber-300 border-amber-500/30 hover:bg-amber-500/30"
+            };
+
+            quickBox.innerHTML = `<div class="grid grid-cols-1 gap-1.5 max-h-48 overflow-y-auto custom-scroll pr-1">` +
+                presets.map((pr, idx) => `
+                    <button type="button" data-sv-card-idx="${idx}" class="w-full py-2.5 px-3 rounded-xl border text-left text-xs font-bold transition ${colorClasses[pr.color] || colorClasses.amber}">
+                        ${pr.label}
+                    </button>
+                `).join('') + `</div>`;
+
+            quickBox.querySelectorAll('[data-sv-card-idx]').forEach(btn => {
+                btn.onclick = () => {
+                    const chosen = presets[parseInt(btn.dataset.svCardIdx, 10)];
+                    if (!chosen) return;
+                    actionSel.value = chosen.action;
+                    amountInp.value = chosen.amount;
+                    syncSurveyFormFields();
+                };
+            });
+
+            if (presets[0]) {
+                actionSel.value = presets[0].action;
+                amountInp.value = presets[0].amount;
+            }
+            syncSurveyFormFields();
+        }
+
         function syncSurveyFormFields(preselectProp = null) {
             const act = document.getElementById('svActionSelect').value;
+            if (act === 'chance' || act === 'community') {
+                renderSurveyDeckPresets(act);
+                return;
+            }
             const propRow = document.getElementById('svPropRow');
             const levelRow = document.getElementById('svLevelRow');
             const playerRow = document.getElementById('svTargetPlayerRow');
@@ -1510,8 +1590,7 @@
                 syncActionFields();
                 txAmountInput.value = tile.amount;
             } else if (tile.type === 'community' || tile.type === 'chance') {
-                document.getElementById('cardModalTitle').textContent = `${tile.name} Draw`;
-                document.getElementById('communityCardModal').classList.remove('hidden');
+                openCardDeckModal(tile.type);
             } else if (tile.type === 'go') {
                 txActionType.value = 'salary';
                 syncActionFields();
@@ -1789,24 +1868,59 @@
         });
 
         const communityModal = document.getElementById('communityCardModal');
+        function openCardDeckModal(deckType) {
+            const isCommunity = deckType === 'community';
+            const player = txPlayerSelect.value || currentUser;
+            const presets = getDeckPresets(deckType, player);
+
+            document.getElementById('cardModalTitle').textContent = isCommunity ? 'Community Chest Card' : 'Chance Card';
+            document.getElementById('cardModalSubtitle').textContent = `Auto-calculated for ${player}:`;
+
+            const iconWrap = document.getElementById('cardModalIconWrap');
+            const iconEl = document.getElementById('cardModalIcon');
+            iconWrap.className = isCommunity
+                ? 'w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center mx-auto'
+                : 'w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto';
+            iconEl.textContent = isCommunity ? 'inventory_2' : 'help_outline';
+
+            document.getElementById('btnSwitchToChanceDeck').className = !isCommunity
+                ? 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-amber-500 text-slate-950 border-amber-400'
+                : 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-slate-900 text-slate-400 border-slate-800';
+            document.getElementById('btnSwitchToCommunityDeck').className = isCommunity
+                ? 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-sky-500 text-slate-950 border-sky-400'
+                : 'px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider border bg-slate-900 text-slate-400 border-slate-800';
+
+            const colorClasses = {
+                emerald: "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30",
+                rose: "bg-rose-500/20 text-rose-400 hover:bg-rose-500/30",
+                sky: "bg-sky-500/20 text-sky-400 hover:bg-sky-500/30",
+                amber: "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+            };
+
+            const container = document.getElementById('cardPresetsContainer');
+            container.innerHTML = presets.map((pr, idx) => `
+                <button type="button" data-pc-card-idx="${idx}" class="w-full py-2.5 px-3 rounded-xl transition ${colorClasses[pr.color] || colorClasses.amber}">
+                    ${pr.label}
+                </button>
+            `).join('');
+
+            container.querySelectorAll('[data-pc-card-idx]').forEach(btn => {
+                btn.onclick = () => {
+                    const chosen = presets[parseInt(btn.dataset.pcCardIdx, 10)];
+                    if (!chosen) return;
+                    communityModal.classList.add('hidden');
+                    txActionType.value = chosen.action;
+                    syncActionFields();
+                    txAmountInput.value = chosen.amount;
+                };
+            });
+
+            communityModal.classList.remove('hidden');
+        }
+
         document.getElementById('btnCloseCardModal').onclick = () => communityModal.classList.add('hidden');
-        document.getElementById('btnCardSalary').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect'; syncActionFields(); txAmountInput.value = 100; };
-        document.getElementById('btnCardPayFee').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 50; };
-        document.getElementById('btnCardBirthday').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect_all'; syncActionFields(); txAmountInput.value = 10; };
-        document.getElementById('btnCardRepairsA').onclick = () => {
-            communityModal.classList.add('hidden');
-            const p = roomData.players[txPlayerSelect.value];
-            let total = 0;
-            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 100 : l * 20; });
-            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
-        };
-        document.getElementById('btnCardRepairsB').onclick = () => {
-            communityModal.classList.add('hidden');
-            const p = roomData.players[txPlayerSelect.value];
-            let total = 0;
-            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 115 : l * 23; });
-            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
-        };
+        document.getElementById('btnSwitchToChanceDeck').onclick = () => openCardDeckModal('chance');
+        document.getElementById('btnSwitchToCommunityDeck').onclick = () => openCardDeckModal('community');
 
         manualTileSelect.onchange = () => {
             const player = dicePlayerSelect.value;
@@ -1865,6 +1979,10 @@
 
         function syncActionFields() {
             const action = txActionType.value;
+            if (action === 'chance' || action === 'community') {
+                openCardDeckModal(action);
+                return;
+            }
             const selectedPropName = txPropertySelect.value;
             const propObj = BOARD_PROPERTIES.find(p => p.name === selectedPropName);
 
