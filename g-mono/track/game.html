@@ -30,7 +30,7 @@
     <!-- Floating Alert Stack -->
     <div id="popupStackContainer" class="fixed top-16 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
 
-    <!-- Device Mode Selection Modal (Shown on Tablet/PC if not saved) -->
+    <!-- Device Mode Selection Modal -->
     <div id="deviceModeModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-amber-500/30 text-center">
             <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
@@ -79,6 +79,9 @@
                     <span class="material-icons text-xs">terminal</span> TTG
                 </a>
                 <div class="hidden md:flex items-center gap-1.5">
+                    <button type="button" id="btnOpenDebtsNav" class="px-2.5 py-1 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold rounded-xl text-xs transition flex items-center gap-1">
+                        <span class="material-icons text-xs">account_balance</span> Debts
+                    </button>
                     <button type="button" id="btnOpenShareModal" class="px-2.5 py-1 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-bold rounded-xl text-xs transition flex items-center gap-1">
                         <span class="material-icons text-xs">qr_code_2</span> Share
                     </button>
@@ -99,14 +102,10 @@
         </div>
     </nav>
 
-    <!-- ===================================================================== -->
-    <!-- SHELL 1: PHONE FULL-SCREEN SURVEY & TABLET SPLIT-SCREEN SURVEY        -->
-    <!-- ===================================================================== -->
+    <!-- SHELL 1: PHONE FULL-SCREEN SURVEY & TABLET SPLIT-SCREEN SURVEY -->
     <div id="touchSurveyShell" class="hidden flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-3 sm:py-5 relative z-10">
         <div id="touchLayoutGrid" class="grid grid-cols-1 gap-4 h-full">
-            <!-- LEFT / MAIN SURVEY WIZARD -->
             <div id="surveyWizardPane" class="glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl border border-amber-500/30 flex flex-col justify-between min-h-[calc(100dvh-5.2rem)]">
-                <!-- Survey Progress Top Bar -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2">
@@ -144,15 +143,13 @@
                         <p id="surveyStep2Sub" class="text-xs text-slate-400">Select the first die value (1–6)</p>
                     </div>
 
-                    <!-- Jail Alert Banner inside Survey -->
                     <div id="svJailBanner" class="hidden p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold text-rose-300">Player is in Jail (Roll doubles or pay bail)</span>
+                        <span id="svJailBannerText" class="text-xs font-bold text-rose-300">Player is in Jail (Roll doubles or pay bail)</span>
                         <button type="button" id="btnSvPayBail" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs shrink-0">
                             Pay $100 Bail
                         </button>
                     </div>
 
-                    <!-- Survey Speed Die Toggle -->
                     <div class="flex justify-center">
                         <button type="button" id="btnSvToggleSpeedDie" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300">
                             <span class="material-icons text-sm">speed</span>
@@ -160,12 +157,11 @@
                         </button>
                     </div>
 
-                    <!-- Rolled Values Readout -->
                     <div class="flex items-center justify-center gap-3 font-mono">
                         <div id="svDie1" class="w-14 h-14 rounded-2xl border-2 border-amber-500 bg-amber-500/15 flex items-center justify-center text-2xl font-black text-white">-</div>
                         <span class="text-slate-500 font-black text-xl">+</span>
                         <div id="svDie2" class="w-14 h-14 rounded-2xl border-2 border-slate-700 bg-slate-900 flex items-center justify-center text-2xl font-black text-white">-</div>
-                        <div id="svSpeedWrap" class="hidden flex items-center gap-2">
+                        <div id="svSpeedWrap" class="hidden items-center gap-2">
                             <span class="text-amber-500 font-black text-xl">+</span>
                             <div id="svDieSpeed" class="px-3 h-14 rounded-2xl border-2 border-amber-500/60 bg-amber-500/20 flex items-center justify-center text-sm font-black text-amber-300">-</div>
                         </div>
@@ -174,7 +170,6 @@
                         </button>
                     </div>
 
-                    <!-- Large Thumb-Friendly 1-6 Keypad -->
                     <div class="grid grid-cols-3 gap-2.5">
                         <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="1">1</button>
                         <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="2">2</button>
@@ -184,7 +179,6 @@
                         <button type="button" class="sv-die-btn py-5 rounded-2xl bg-slate-900/90 hover:bg-amber-500/20 border border-slate-700 hover:border-amber-500 text-2xl font-black font-mono text-white active:scale-95 transition" data-val="6">6</button>
                     </div>
 
-                    <!-- Speed Die Pad (Shown when Speed Die unlocked) -->
                     <div id="svSpeedPad" class="hidden grid grid-cols-5 gap-2 pt-1">
                         <button type="button" class="sv-speed-btn py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-black text-xs" data-val="1">1</button>
                         <button type="button" class="sv-speed-btn py-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 font-black text-xs" data-val="2">2</button>
@@ -193,7 +187,6 @@
                         <button type="button" class="sv-speed-btn py-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 font-black text-xs" data-val="mr_m">Mr. M</button>
                     </div>
 
-                    <!-- Skip Roll Shortcuts -->
                     <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80">
                         <button type="button" data-skip-action="build" class="sv-skip-btn py-3 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-amber-400 hover:border-amber-500">Build Houses</button>
                         <button type="button" data-skip-action="loan" class="sv-skip-btn py-3 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-sky-400 hover:border-sky-500">Take Loan</button>
@@ -209,10 +202,8 @@
                             <h2 id="svLandingTitle" class="text-lg font-black text-white">Go</h2>
                         </div>
 
-                        <!-- Smart Quick Choice Buttons -->
                         <div id="svQuickChoices" class="grid grid-cols-1 gap-2"></div>
 
-                        <!-- Adjustable Action Controls -->
                         <div class="space-y-2.5 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80">
                             <div>
                                 <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Action Type</label>
@@ -225,6 +216,7 @@
                                     <option value="repay">Repay Bank Loan</option>
                                     <option value="player_loan">Borrow Loan From Player</option>
                                     <option value="repay_player_loan">Repay Player Loan</option>
+                                    <option value="bank_owes_player">Bank Owes Player (IRL No Cash)</option>
                                     <option value="salary">Collect Salary ($200)</option>
                                     <option value="collect">Collect Chance / Community</option>
                                     <option value="pay_chance">Pay Tax / Card Fee</option>
@@ -262,18 +254,22 @@
                                 </div>
                                 <label class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-bold text-slate-300 cursor-pointer">
                                     <input type="checkbox" id="svSplitToggle" class="accent-amber-500">
-                                    <span>Split Cash/Loan</span>
+                                    <span>3-Way Split</span>
                                 </label>
                             </div>
 
-                            <div id="svSplitBox" class="hidden grid grid-cols-2 gap-2 pt-1">
+                            <div id="svSplitBox" class="hidden grid grid-cols-3 gap-2 pt-1">
                                 <div>
                                     <label class="block text-[9px] font-bold text-emerald-400 uppercase mb-1">Cash Paid</label>
-                                    <input type="number" id="svSplitCash" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-mono text-emerald-400" value="0">
+                                    <input type="number" id="svSplitCash" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-xs font-mono text-emerald-400" value="0">
                                 </div>
                                 <div>
-                                    <label class="block text-[9px] font-bold text-rose-400 uppercase mb-1">Added Loan</label>
-                                    <input type="number" id="svSplitLoan" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs font-mono text-rose-400" value="0">
+                                    <label class="block text-[9px] font-bold text-amber-400 uppercase mb-1">Pay Later</label>
+                                    <input type="number" id="svSplitPayLater" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 text-xs font-mono text-amber-400" value="0">
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-bold text-rose-400 uppercase mb-1">Bank Loan</label>
+                                    <input type="number" id="svSplitLoan" readonly class="w-full bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-xs font-mono text-rose-400" value="0">
                                 </div>
                             </div>
                         </div>
@@ -284,14 +280,13 @@
                     </button>
                 </div>
 
-                <!-- Bottom Survey Footer Spacer -->
                 <div class="pt-2 text-[10px] text-slate-500 font-mono flex items-center justify-between">
                     <span>Touch Survey Mode</span>
                     <span class="pr-14">Tap corner button for menu</span>
                 </div>
             </div>
 
-            <!-- RIGHT PANE (VISIBLE ONLY IN TABLET MODE): LIVE ROSTER & LEDGER -->
+            <!-- RIGHT PANE (TABLET MODE): LIVE ROSTER & LEDGER -->
             <div id="tabletSideTelemetryPane" class="hidden flex-col gap-4 h-[calc(100dvh-5.2rem)]">
                 <div class="glass-panel rounded-3xl p-4 shadow-xl flex-1 flex flex-col overflow-hidden">
                     <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
@@ -317,7 +312,7 @@
         <span class="material-icons text-2xl">apps</span>
     </button>
 
-    <!-- CORNER MENU DRAWER MODAL (FOR PHONE & TABLET) -->
+    <!-- CORNER MENU DRAWER MODAL -->
     <div id="cornerDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-lg w-full p-5 space-y-4 shadow-2xl border border-slate-800 max-h-[85dvh] flex flex-col">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -329,7 +324,6 @@
                 </button>
             </div>
 
-            <!-- Quick Drawer Actions -->
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold">
                 <a id="drawerTtgLink" href="#" class="p-3 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-300 flex items-center gap-2">
                     <span class="material-icons text-base">terminal</span> TTG Compiler
@@ -340,18 +334,20 @@
                 <button type="button" id="btnDrawerProps" class="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
                     <span class="material-icons text-base">domain</span> View Deeds
                 </button>
+                <button type="button" id="btnDrawerDebts" class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center gap-2">
+                    <span class="material-icons text-base">account_balance</span> Debt / Lend
+                </button>
                 <button type="button" id="btnDrawerAdmin" class="p-3 rounded-2xl bg-purple-500/15 border border-purple-500/30 text-purple-300 flex items-center gap-2">
                     <span class="material-icons text-base">admin_panel_settings</span> Override
                 </button>
                 <a href="archive.html" class="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-slate-300 flex items-center gap-2">
                     <span class="material-icons text-base">inventory_2</span> Archives
                 </a>
-                <button type="button" id="btnDrawerEndGame" class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center gap-2">
-                    <span class="material-icons text-base">stop_circle</span> End / Save
+                <button type="button" id="btnDrawerEndGame" class="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 flex items-center gap-2 col-span-2 sm:col-span-3 justify-center">
+                    <span class="material-icons text-base">stop_circle</span> End / Save Match
                 </button>
             </div>
 
-            <!-- Live Roster & Logs inside Drawer -->
             <div class="overflow-y-auto custom-scroll space-y-4 pr-1 flex-1">
                 <div class="space-y-2">
                     <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Players &amp; Balances</span>
@@ -365,11 +361,8 @@
         </div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- SHELL 2: PC FULL DASHBOARD + KEYBOARD-ONLY SHORTCUTS                  -->
-    <!-- ===================================================================== -->
+    <!-- SHELL 2: PC FULL DASHBOARD + KEYBOARD-ONLY SHORTCUTS -->
     <main id="pcDashboardShell" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6 relative z-10">
-        <!-- Keyboard Shortcut Cheat Bar -->
         <div class="glass-panel rounded-2xl px-4 py-2.5 border border-sky-500/30 bg-sky-500/5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <div class="flex items-center gap-1.5 font-bold text-sky-400">
                 <span class="material-icons text-sm">keyboard</span> Keyboard Mode Active
@@ -387,7 +380,6 @@
             </div>
         </div>
 
-        <!-- Top Metrics Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div class="glass-panel rounded-2xl p-4 text-center space-y-0.5 shadow-sm">
                 <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wider block">Active Player Cash</span>
@@ -410,7 +402,6 @@
             </div>
         </div>
 
-        <!-- Quick-Tap / Keyboard Dice Keypad -->
         <div class="glass-panel rounded-3xl p-5 shadow-xl border border-amber-500/30 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div class="flex items-center gap-2">
@@ -495,7 +486,6 @@
             </div>
         </div>
 
-        <!-- Action Logging Card -->
         <div id="transactionControlCard" class="glass-panel rounded-3xl p-5 sm:p-6 space-y-4 shadow-xl">
             <div class="flex flex-wrap items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3 gap-2">
                 <div class="flex items-center gap-2">
@@ -504,11 +494,11 @@
                     </h2>
                     <label class="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 bg-white/40 dark:bg-slate-900 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-800 cursor-pointer">
                         <input type="checkbox" id="splitLoanPaymentToggle" class="accent-amber-500 rounded">
-                        <span>Split Out-of-Pocket / Loan</span>
+                        <span>3-Way Split (Cash / Pay Later / Loan)</span>
                     </label>
                 </div>
                 <button type="button" id="btnOpenAdminOverride" class="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30 hover:bg-amber-500 hover:text-slate-950 transition">
-                    Admin Override
+                    Admin Override / Undo
                 </button>
             </div>
 
@@ -528,6 +518,7 @@
                         <option value="repay">Repay Bank Loan</option>
                         <option value="player_loan">Borrow Loan From Player</option>
                         <option value="repay_player_loan">Repay Player Loan</option>
+                        <option value="bank_owes_player">Bank Owes Player (IRL No Cash)</option>
                         <option value="salary">Collect Salary ($200)</option>
                         <option value="collect">Collect Chance / Community</option>
                         <option value="pay_chance">Pay Chance / Community Fee</option>
@@ -565,13 +556,17 @@
                 </div>
             </div>
 
-            <div id="splitPaymentRow" class="hidden p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div id="splitPaymentRow" class="hidden p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Pay Liquid Out-Of-Pocket</label>
                     <input type="number" id="splitCashInput" placeholder="0" class="w-full bg-white/60 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 font-mono text-emerald-500 font-bold">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Remainder Added as Loan</label>
+                    <label class="block text-[10px] font-bold text-amber-400 uppercase mb-1">Pay Later (Debt to Landlord)</label>
+                    <input type="number" id="splitPayLaterInput" placeholder="0" class="w-full bg-white/60 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 font-mono text-amber-400 font-bold">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Remainder Added as Bank Loan</label>
                     <input type="number" id="splitLoanInput" placeholder="0" readonly class="w-full bg-white/30 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-1.5 font-mono text-rose-400 font-bold">
                 </div>
             </div>
@@ -581,7 +576,6 @@
             </button>
         </div>
 
-        <!-- Roster & Immutable Ledger Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="glass-panel rounded-3xl p-5 space-y-4 shadow-xl">
                 <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
@@ -601,9 +595,7 @@
         </div>
     </main>
 
-    <!-- ===================================================================== -->
-    <!-- SHARED MODALS (BUS, CARDS, SHARE QR, DEEDS, END GAME, ADMIN)          -->
-    <!-- ===================================================================== -->
+    <!-- SHARED MODALS -->
     <div id="busOptionsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-sky-500/30">
             <div class="flex items-center justify-between border-b border-slate-800 pb-2">
@@ -632,6 +624,7 @@
             <div class="space-y-2 text-xs font-bold">
                 <button type="button" id="btnCardSalary" class="w-full py-2.5 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 rounded-xl transition">Bank Dividend / Prize (+$100)</button>
                 <button type="button" id="btnCardPayFee" class="w-full py-2.5 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 rounded-xl transition">Doctor / School Fee (-$50)</button>
+                <button type="button" id="btnCardDrunkFine" class="w-full py-2.5 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 rounded-xl transition">Drunk Driving Fine (-$20)</button>
                 <button type="button" id="btnCardBirthday" class="w-full py-2.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-xl transition">Birthday! Collect $10 From Each</button>
                 <button type="button" id="btnCardRepairsA" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $100/Hotel, $20/House</button>
                 <button type="button" id="btnCardRepairsB" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $115/Hotel, $23/House</button>
@@ -680,6 +673,21 @@
         </div>
     </div>
 
+    <div id="debtsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-rose-500/30">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <span class="material-icons text-rose-400 text-base">account_balance</span> Debt &amp; Lending Overview
+                    </h3>
+                    <p class="text-[11px] text-slate-400">Live bank loans and pay-later balances across all players</p>
+                </div>
+                <button type="button" id="btnCloseDebtsModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
+            </div>
+            <div id="debtsListContainer" class="space-y-2 max-h-80 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+    </div>
+
     <div id="endGameModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-rose-500/30">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -688,9 +696,13 @@
                 </h3>
                 <button type="button" id="btnCloseEndGameModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
-            <div class="p-4 rounded-2xl border bg-slate-900 border-slate-800 space-y-2">
+            <div class="p-4 rounded-2xl border bg-slate-900 border-slate-800 space-y-3">
                 <span class="text-xs font-bold text-white block">Option A: Official Match Settlement</span>
-                <input type="text" id="endGameVenueInput" value="Living Room" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white">
+                <input type="text" id="endGameVenueInput" value="Living Room" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white" placeholder="Venue / Location">
+                <div class="space-y-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Map Players to Members or Custom</span>
+                    <div id="endGameMemberMapList" class="space-y-2 max-h-40 overflow-y-auto custom-scroll pr-1"></div>
+                </div>
                 <button type="button" id="btnEndAndRecord" class="w-full mt-2 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs">
                     Settle &amp; Record Official Match
                 </button>
@@ -707,10 +719,13 @@
     <div id="adminModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Force Admin Override</h3>
+                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Force Admin Override &amp; Undo</h3>
                 <button type="button" id="btnCloseAdminModal" class="text-slate-400 hover:text-white"><span class="material-icons text-base">close</span></button>
             </div>
-            <div class="space-y-3">
+            <button type="button" id="btnUndoLastAction" class="w-full py-2 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5">
+                <span class="material-icons text-sm">undo</span> Undo Last Action
+            </button>
+            <div class="space-y-3 pt-1 border-t border-slate-800">
                 <div>
                     <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Target Player</label>
                     <select id="adminPlayerSelect" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"></select>
@@ -790,12 +805,29 @@
 
         const BOARD_PROPERTIES = BOARD_TILES.filter(t => t.type === 'prop');
 
+        const COUNT_CITY_ORDER = [
+            "Guwahati","Bhubaneswar","Panaji","Agra","Vadodara","Ludhiana","Patna","Bhopal",
+            "Indore","Nagpur","Kochi","Lucknow","Chandigarh","Jaipur","Pune","Hyderabad",
+            "Ahmedabad","Kolkata","Chennai","Bengaluru","Delhi","Mumbai"
+        ];
+        const COUNT_UTILITY_NAMES = ["Electric Company", "Water Works"];
+        const COUNT_STATION_NAMES = ["Station 1 (Chennai Central)", "Station 2 (Howrah)", "Station 3 (New Delhi)", "Station 4 (CSMT)"];
+
+        const LOCK_TTL_MS = 2 * 60 * 1000;
+
+        // Auto-reconnect to last active game if URL params are missing
         const urlParams = new URLSearchParams(window.location.search);
-        const roomCode = (urlParams.get('code') || '').toUpperCase();
-        const currentUser = urlParams.get('user') || '';
+        const storedRoom = localStorage.getItem('vip_active_room_code') || '';
+        const storedUser = localStorage.getItem('vip_active_user') || '';
+        const roomCode = (urlParams.get('code') || storedRoom).toUpperCase();
+        const currentUser = urlParams.get('user') || storedUser;
 
         if (!roomCode) window.location.href = '../tracker.html';
         else if (!currentUser) window.location.href = `../tracker.html?code=${encodeURIComponent(roomCode)}`;
+        else {
+            localStorage.setItem('vip_active_room_code', roomCode);
+            localStorage.setItem('vip_active_user', currentUser);
+        }
 
         document.getElementById('navRoomCode').textContent = roomCode;
         const ttgHref = `ttg.html?code=${encodeURIComponent(roomCode)}&user=${encodeURIComponent(currentUser)}`;
@@ -815,8 +847,9 @@
         let roomData = null;
         let isMasterAdmin = false;
         let activeDeviceMode = 'phone';
+        let registeredMembersList = [];
 
-        // Survey State (Phone & Tablet)
+        // Survey State
         let svStep = 1;
         let svPlayer = '';
         let svRollStage = 1;
@@ -828,6 +861,9 @@
         let rollStep = 1;
         let currentDie1 = null;
         let currentDie2 = null;
+
+        // Deferred Mr. Monopoly queue (runs AFTER the dice-roll tile action completes)
+        const pendingMrMonopoly = {};
 
         async function requestWakeLock() {
             try {
@@ -867,6 +903,39 @@
             container.appendChild(el);
             setTimeout(() => el.remove(), 3500);
         }
+
+        // Temporary Single-Device Player Lock (2-minute TTL)
+        function isPlayerLockedByOther(playerName) {
+            const lock = roomData?.playerLocks?.[playerName];
+            if (!lock || !lock.deviceId) return false;
+            if (lock.deviceId === deviceId) return false;
+            return (Date.now() - (lock.ts || 0)) < LOCK_TTL_MS;
+        }
+
+        async function acquirePlayerLock(playerName) {
+            if (isPlayerLockedByOther(playerName)) {
+                spawnTargetedPopup("Player Locked", `${playerName} is currently being managed on another device.`, "lock", "rose");
+                return false;
+            }
+            const nextLocks = { ...(roomData?.playerLocks || {}), [playerName]: { deviceId, ts: Date.now() } };
+            await updateDoc(roomRef, { playerLocks: nextLocks });
+            return true;
+        }
+
+        async function loadRegisteredMembers() {
+            try {
+                const snap = await getDocs(collection(db, "players"));
+                const list = [];
+                snap.forEach(d => {
+                    const name = d.data()?.name || d.id;
+                    if (name) list.push(name);
+                });
+                registeredMembersList = Array.from(new Set(list)).sort();
+            } catch (_) {
+                registeredMembersList = [];
+            }
+        }
+        loadRegisteredMembers();
 
         // =====================================================================
         // DEVICE MODE CONTROLLER (PHONE vs TABLET vs PC)
@@ -952,44 +1021,98 @@
             return null;
         }
 
-        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, loanAmount }) {
+        function resolveMrMonopolyDestination(startPos) {
+            for (let i = 1; i <= 40; i++) {
+                const targetIdx = (startPos + i) % 40;
+                const tile = BOARD_TILES[targetIdx];
+                if (tile.type === 'prop' && !getPropertyInfo(tile.name)) return targetIdx;
+            }
+            for (let i = 1; i <= 40; i++) {
+                const targetIdx = (startPos + i) % 40;
+                if (BOARD_TILES[targetIdx].type === 'prop') return targetIdx;
+            }
+            return startPos;
+        }
+
+        function upsertDirectionalDebt(debtsList, fromName, toName, deltaAmount) {
+            const list = Array.isArray(debtsList) ? debtsList : [];
+            const idx = list.findIndex(d => d.from === fromName && d.to === toName);
+            if (idx >= 0) {
+                const nextAmt = Math.max(0, Number(list[idx].amount || 0) + Number(deltaAmount || 0));
+                if (nextAmt <= 0) list.splice(idx, 1);
+                else list[idx] = { ...list[idx], amount: nextAmt };
+            } else if (deltaAmount > 0) {
+                list.push({ id: `${fromName}__${toName}`, from: fromName, to: toName, amount: Number(deltaAmount) });
+            }
+            return list;
+        }
+
+        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, payLaterAmount = 0, loanAmount = 0 }) {
             if (!roomData || !roomData.players || !roomData.players[actingPlayer]) return;
+            if (action === 'none') return;
+
+            const prevSnapshot = {
+                players: JSON.parse(JSON.stringify(roomData.players)),
+                logs: JSON.parse(JSON.stringify(roomData.logs || [])),
+                debts: JSON.parse(JSON.stringify(roomData.debts || []))
+            };
+            const updatedHistory = [prevSnapshot, ...(roomData.history || []).slice(0, 14)];
+
             const updatedPlayers = JSON.parse(JSON.stringify(roomData.players));
+            let updatedDebts = JSON.parse(JSON.stringify(roomData.debts || []));
             const p = updatedPlayers[actingPlayer];
 
             p.cash = Number(p.cash || 0);
             p.loans = Number(p.loans || 0);
+            p.payLaterDebt = Number(p.payLaterDebt || 0);
             p.properties = p.properties || [];
 
-            if (action === 'none') return;
+            const safeTotal = Math.max(0, Number(totalAmount || 0));
+            const safeCash = isSplit ? Math.max(0, Math.min(safeTotal, Number(cashPayment || 0))) : safeTotal;
+            const safePayLater = isSplit ? Math.max(0, Math.min(safeTotal - safeCash, Number(payLaterAmount || 0))) : 0;
+            const safeLoan = isSplit ? Math.max(0, safeTotal - safeCash - safePayLater) : 0;
 
             let logText = "";
-            if (isSplit && loanAmount > 0) p.loans += loanAmount;
+            if (isSplit && safeLoan > 0) {
+                p.loans += safeLoan;
+                updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, "Bank", safeLoan);
+            }
+            if (isSplit && safePayLater > 0) {
+                p.payLaterDebt += safePayLater;
+                const oweTarget = (action === 'rent' && targetPayee) ? targetPayee : "Bank";
+                updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, oweTarget, safePayLater);
+            }
 
             if (action === 'buy') {
-                p.cash -= cashPayment;
+                p.cash -= safeCash;
                 p.properties.push({ name: targetProp, level: 0 });
-                logText = `${actingPlayer} paid $${totalAmount} to buy ${targetProp}${isSplit ? ` ($${cashPayment} cash + $${loanAmount} loan)` : ''}`;
+                logText = `${actingPlayer} paid $${safeTotal} to buy ${targetProp}${isSplit ? ` ($${safeCash} cash${safePayLater > 0 ? ` + $${safePayLater} later` : ''}${safeLoan > 0 ? ` + $${safeLoan} loan` : ''})` : ''}`;
             } else if (action === 'rent') {
-                p.cash -= cashPayment;
+                p.cash -= safeCash;
                 if (targetPayee && updatedPlayers[targetPayee]) {
-                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + totalAmount;
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + (safeCash + safeLoan);
+                    if (safePayLater > 0) {
+                        updatedPlayers[targetPayee].payLaterOwed = Number(updatedPlayers[targetPayee].payLaterOwed || 0) + safePayLater;
+                    }
                 }
-                logText = `${actingPlayer} paid $${totalAmount} rent to ${targetPayee} for ${targetProp}`;
+                logText = `${actingPlayer} paid $${safeTotal} rent to ${targetPayee} for ${targetProp}${isSplit ? ` ($${safeCash} cash + $${safePayLater} pay later + $${safeLoan} loan)` : ''}`;
             } else if (action === 'build') {
-                p.cash -= cashPayment;
+                p.cash -= safeCash;
                 p.properties = p.properties.map(pr => {
                     const name = typeof pr === 'string' ? pr : pr.name;
                     if (name === targetProp) return { name, level: targetLevel };
                     return typeof pr === 'string' ? { name: pr, level: 0 } : pr;
                 });
                 const lvlName = targetLevel === 5 ? 'Hotel' : targetLevel === 2.5 ? 'Motel' : `${targetLevel} Houses`;
-                logText = `${actingPlayer} upgraded ${targetProp} to ${lvlName} for $${totalAmount}`;
+                logText = `${actingPlayer} upgraded ${targetProp} to ${lvlName} for $${safeTotal}`;
             } else if (action === 'salary' || action === 'collect') {
-                p.cash += totalAmount;
-                logText = `${actingPlayer} collected $${totalAmount}`;
+                p.cash += safeTotal;
+                logText = `${actingPlayer} collected $${safeTotal}`;
+            } else if (action === 'bank_owes_player') {
+                updatedDebts = upsertDirectionalDebt(updatedDebts, "Bank", actingPlayer, safeTotal);
+                logText = `IRL IOU logged: Bank -> ${actingPlayer} ($${safeTotal})`;
             } else if (action === 'collect_all') {
-                const perPlayer = totalAmount || 10;
+                const perPlayer = safeTotal || 10;
                 let collected = 0;
                 Object.keys(updatedPlayers).forEach(otherName => {
                     if (otherName !== actingPlayer) {
@@ -1000,30 +1123,42 @@
                 p.cash += collected;
                 logText = `${actingPlayer} collected $${collected} ($${perPlayer} each) from other players`;
             } else if (action === 'pay_chance' || action === 'jail_fee' || action === 'repairs') {
-                p.cash -= cashPayment;
-                logText = `${actingPlayer} paid $${totalAmount}`;
+                p.cash -= safeCash;
+                if (action === 'jail_fee') {
+                    p.inJail = false;
+                    p.jailTurns = 0;
+                }
+                logText = `${actingPlayer} paid $${safeTotal}`;
             } else if (action === 'loan') {
-                p.cash += totalAmount;
-                p.loans += totalAmount;
-                logText = `${actingPlayer} took $${totalAmount} bank loan`;
+                p.cash += safeTotal;
+                p.loans += safeTotal;
+                updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, "Bank", safeTotal);
+                logText = `${actingPlayer} took $${safeTotal} bank loan (${actingPlayer} -> Bank)`;
             } else if (action === 'repay') {
-                p.cash -= totalAmount;
-                p.loans = Math.max(0, p.loans - totalAmount);
-                logText = `${actingPlayer} repaid $${totalAmount} bank loan`;
+                p.cash -= safeTotal;
+                p.loans = Math.max(0, p.loans - safeTotal);
+                updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, "Bank", -safeTotal);
+                logText = `${actingPlayer} repaid $${safeTotal} bank loan`;
             } else if (action === 'player_loan') {
                 if (targetPayee && updatedPlayers[targetPayee]) {
-                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) - totalAmount;
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) - safeTotal;
                 }
-                p.cash += totalAmount;
-                p.loans += totalAmount;
-                logText = `${actingPlayer} borrowed $${totalAmount} from ${targetPayee}`;
+                p.cash += safeTotal;
+                p.loans += safeTotal;
+                if (targetPayee) {
+                    updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, targetPayee, safeTotal);
+                }
+                logText = `${actingPlayer} borrowed $${safeTotal} from ${targetPayee} (${actingPlayer} -> ${targetPayee})`;
             } else if (action === 'repay_player_loan') {
-                p.cash -= totalAmount;
+                p.cash -= safeTotal;
                 if (targetPayee && updatedPlayers[targetPayee]) {
-                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + totalAmount;
+                    updatedPlayers[targetPayee].cash = Number(updatedPlayers[targetPayee].cash || 0) + safeTotal;
                 }
-                p.loans = Math.max(0, p.loans - totalAmount);
-                logText = `${actingPlayer} repaid $${totalAmount} loan to ${targetPayee}`;
+                p.loans = Math.max(0, p.loans - safeTotal);
+                if (targetPayee) {
+                    updatedDebts = upsertDirectionalDebt(updatedDebts, actingPlayer, targetPayee, -safeTotal);
+                }
+                logText = `${actingPlayer} repaid $${safeTotal} loan to ${targetPayee}`;
             }
 
             const updatedLogs = [{
@@ -1033,7 +1168,7 @@
                 _ts: Date.now()
             }, ...(roomData.logs || [])];
 
-            await updateDoc(roomRef, { players: updatedPlayers, logs: updatedLogs });
+            await updateDoc(roomRef, { players: updatedPlayers, debts: updatedDebts, logs: updatedLogs, history: updatedHistory });
             playBeep(880, 0.12);
         }
 
@@ -1076,11 +1211,13 @@
             container.innerHTML = eligible.map(name => {
                 const p = players[name];
                 const tile = BOARD_TILES[p.position || 0]?.name || 'Go';
-                return `<button type="button" data-sv-player="${name}" class="p-4 rounded-2xl bg-slate-900/90 hover:bg-amber-500/15 border border-slate-700 hover:border-amber-500 text-left flex items-center justify-between transition active:scale-[0.98] shadow-md">
+                const locked = isPlayerLockedByOther(name);
+                return `<button type="button" data-sv-player="${name}" class="p-4 rounded-2xl ${locked ? 'opacity-60 border-rose-500/40' : 'hover:bg-amber-500/15 border-slate-700 hover:border-amber-500'} bg-slate-900/90 border text-left flex items-center justify-between transition active:scale-[0.98] shadow-md">
                     <div>
                         <div class="text-base font-black text-white flex items-center gap-1.5">
                             <span>${name}</span>
-                            ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">JAIL</span>' : ''}
+                            ${p.inJail ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400">JAIL ${p.jailTurns || 0}/3</span>` : ''}
+                            ${locked ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">LOCKED</span>' : ''}
                         </div>
                         <div class="text-[11px] text-slate-400 font-mono mt-0.5">Tile: ${tile} • ${(p.properties || []).length} Props</div>
                     </div>
@@ -1092,12 +1229,17 @@
             }).join('');
 
             container.querySelectorAll('[data-sv-player]').forEach(btn => {
-                btn.onclick = () => {
-                    svPlayer = btn.dataset.svPlayer;
+                btn.onclick = async () => {
+                    const target = btn.dataset.svPlayer;
+                    if (!(await acquirePlayerLock(target))) return;
+                    svPlayer = target;
                     resetSurveyDice();
                     const p = roomData.players[svPlayer];
-                    document.getElementById('svJailBanner').classList.toggle('hidden', !p?.inJail);
-                    document.getElementById('svSpeedWrap').classList.toggle('hidden', !p?.hasSpeedDie);
+                    const jailBanner = document.getElementById('svJailBanner');
+                    jailBanner.classList.toggle('hidden', !p?.inJail);
+                    if (p?.inJail) {
+                        document.getElementById('svJailBannerText').textContent = `In Jail — Roll attempt ${p.jailTurns || 0}/3 ($50 fine after 3rd fail)`;
+                    }
                     updateSurveySpeedDieButton();
                     goToSurveyStep(2);
                 };
@@ -1114,7 +1256,9 @@
             btn.className = active
                 ? 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-amber-500/20 border-amber-500/40 text-amber-300'
                 : 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-300';
-            document.getElementById('svSpeedWrap').classList.toggle('hidden', !active);
+            const speedWrap = document.getElementById('svSpeedWrap');
+            speedWrap.classList.toggle('hidden', !active);
+            speedWrap.classList.toggle('flex', active);
         }
 
         document.getElementById('btnSvToggleSpeedDie').onclick = async () => {
@@ -1154,12 +1298,13 @@
             if (!p || !p.inJail) return;
             p.cash = Number(p.cash || 0) - 100;
             p.inJail = false;
+            p.jailTurns = 0;
             await updateDoc(roomRef, {
                 players: roomData.players,
-                logs: [{ time: new Date().toLocaleTimeString(), text: `${svPlayer} paid $100 bail to get out of Jail`, actor: svPlayer, _ts: Date.now() }, ...(roomData.logs || [])]
+                logs: [{ time: new Date().toLocaleTimeString(), text: `${svPlayer} paid $100 instant bail to leave Jail`, actor: svPlayer, _ts: Date.now() }, ...(roomData.logs || [])]
             });
             document.getElementById('svJailBanner').classList.add('hidden');
-            spawnTargetedPopup("Bail Paid", `${svPlayer} is out of Jail.`, "lock_open", "emerald");
+            spawnTargetedPopup("Bail Paid", `${svPlayer} is out of Jail and can roll now!`, "lock_open", "emerald");
         };
 
         document.querySelectorAll('.sv-die-btn').forEach(btn => {
@@ -1202,27 +1347,92 @@
             const isDouble = d1 === d2;
             let currentPos = p.position ?? 0;
             let inJail = !!p.inJail;
+            let jailTurns = Number(p.jailTurns || 0);
+            let doublesCount = Number(p.doublesCount || 0);
+            let passedGo = false;
 
-            if (inJail && !isDouble) {
-                spawnTargetedPopup("Still in Jail", `${svPlayer} did not roll doubles.`, "lock", "rose");
-                goToSurveyStep(1);
-                return;
-            }
             if (inJail) {
-                inJail = false;
-                currentPos = 10;
+                if (isDouble) {
+                    inJail = false;
+                    jailTurns = 0;
+                    doublesCount = 0;
+                    currentPos = 10;
+                    spawnTargetedPopup("Escaped Jail!", `${svPlayer} rolled doubles and exits Jail!`, "lock_open", "emerald");
+                } else {
+                    jailTurns += 1;
+                    p.jailTurns = jailTurns;
+                    if (jailTurns >= 3) {
+                        p.cash = Number(p.cash || 0) - 50;
+                        p.inJail = false;
+                        p.jailTurns = 0;
+                        inJail = false;
+                        currentPos = 10;
+                        spawnTargetedPopup("3 Failed Rolls", `${svPlayer} paid $50 fine and leaves Jail.`, "lock_open", "amber");
+                    } else {
+                        await updateDoc(roomRef, {
+                            players: roomData.players,
+                            logs: [{
+                                time: new Date().toLocaleTimeString(),
+                                text: `${svPlayer} failed Jail roll (${d1}+${d2}) — Attempt ${jailTurns}/3`,
+                                actor: svPlayer,
+                                _ts: Date.now()
+                            }, ...(roomData.logs || [])]
+                        });
+                        spawnTargetedPopup("Still in Jail", `Attempt ${jailTurns}/3 failed. Pay $100 to leave instantly.`, "lock", "rose");
+                        goToSurveyStep(1);
+                        return;
+                    }
+                }
+            } else {
+                if (isDouble) {
+                    doublesCount += 1;
+                    if (doublesCount >= 3) {
+                        p.position = 10;
+                        p.inJail = true;
+                        p.doublesCount = 0;
+                        p.jailTurns = 0;
+                        delete pendingMrMonopoly[svPlayer];
+                        await updateDoc(roomRef, {
+                            players: roomData.players,
+                            logs: [{
+                                time: new Date().toLocaleTimeString(),
+                                text: `${svPlayer} rolled 3 doubles in a row -> Sent to Jail!`,
+                                actor: svPlayer,
+                                _ts: Date.now()
+                            }, ...(roomData.logs || [])]
+                        });
+                        spawnTargetedPopup("3 Doubles!", `${svPlayer} was sent straight to Jail!`, "lock", "rose");
+                        goToSurveyStep(1);
+                        return;
+                    }
+                } else {
+                    doublesCount = 0;
+                }
+            }
+
+            p.doublesCount = doublesCount;
+            p.jailTurns = jailTurns;
+
+            if (speedVal === 'bus' && !inJail) {
+                renderBusTicketModal(svPlayer, currentPos, d1, d2, true);
+                return;
             }
 
             const steps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal, 10) : 0);
             let nextPos = (currentPos + steps) % 40;
-            if (nextPos < currentPos && !inJail) p.cash = Number(p.cash || 0) + 200;
+            if (nextPos < currentPos && !inJail) {
+                p.cash = Number(p.cash || 0) + 200;
+                passedGo = true;
+            }
 
             if (nextPos === 30) {
                 nextPos = 10;
                 inJail = true;
-            }
-            if (speedVal === 'mr_m' && !inJail) {
-                nextPos = resolveMrMonopolyDestination(nextPos);
+                p.doublesCount = 0;
+                delete pendingMrMonopoly[svPlayer];
+            } else if (speedVal === 'mr_m' && !inJail) {
+                // Defer Mr. Monopoly until the first tile's action is completed
+                pendingMrMonopoly[svPlayer] = true;
             }
 
             p.position = nextPos;
@@ -1233,12 +1443,16 @@
                 players: roomData.players,
                 logs: [{
                     time: new Date().toLocaleTimeString(),
-                    text: `${svPlayer} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[nextPos].name}`,
+                    text: `${svPlayer} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[nextPos].name}${passedGo ? ' (+$200 Passed GO)' : ''}${pendingMrMonopoly[svPlayer] ? ' (Mr. M queued after action)' : ''}`,
                     actor: svPlayer,
                     _ts: Date.now()
                 }, ...(roomData.logs || [])]
             });
 
+            if (isDouble && !inJail) {
+                resetSurveyDice();
+                spawnTargetedPopup("Doubles!", `${svPlayer} rolled doubles (${doublesCount}/3)! Roll again after acting.`, "casino", "emerald");
+            }
             prepareSurveyStep3(nextPos);
             goToSurveyStep(3);
         }
@@ -1263,6 +1477,9 @@
             document.getElementById('svLandingTitle').textContent = tile.name;
             document.getElementById('svSplitToggle').checked = false;
             document.getElementById('svSplitBox').classList.add('hidden');
+            document.getElementById('svSplitCash').value = 0;
+            document.getElementById('svSplitPayLater').value = 0;
+            document.getElementById('svSplitLoan').value = 0;
 
             const otherPlayers = Object.keys(roomData?.players || {}).filter(n => n !== svPlayer);
             document.getElementById('svTargetPlayerSelect').innerHTML = otherPlayers.map(n => `<option value="${n}">${n}</option>`).join('');
@@ -1302,7 +1519,10 @@
                         </button>
                     `;
                     document.getElementById('svQuickBuyBtn').onclick = () => document.getElementById('btnSvCommit').click();
-                    document.getElementById('svQuickSkipBtn').onclick = () => goToSurveyStep(1);
+                    document.getElementById('svQuickSkipBtn').onclick = () => {
+                        actionSel.value = 'none';
+                        document.getElementById('btnSvCommit').click();
+                    };
                 } else if (info.owner !== svPlayer) {
                     const rentDue = tile.rents?.[info.level] ?? tile.rents?.[0] ?? 0;
                     actionSel.value = 'rent';
@@ -1335,8 +1555,8 @@
                     <div class="grid grid-cols-2 gap-2 text-xs font-bold">
                         <button type="button" data-card-preset="collect:100" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Collect +$100</button>
                         <button type="button" data-card-preset="pay_chance:50" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30">Pay -$50</button>
+                        <button type="button" data-card-preset="pay_chance:20" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-500/30">Drunk Drive -$20</button>
                         <button type="button" data-card-preset="collect_all:10" class="py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30">Birthday +$10/ea</button>
-                        <button type="button" data-card-preset="none:0" class="py-2.5 rounded-xl bg-slate-900 text-slate-400 border border-slate-800">Move / No Cash</button>
                     </div>
                 `;
                 quickBox.querySelectorAll('[data-card-preset]').forEach(b => {
@@ -1373,23 +1593,28 @@
                     const ownedNames = (roomData?.players?.[svPlayer]?.properties || []).map(p => typeof p === 'string' ? p : p.name);
                     list = BOARD_PROPERTIES.filter(p => ownedNames.includes(p.name) && p.group !== 'Station' && p.group !== 'Utility');
                 }
-                propSel.innerHTML = list.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
-                if (preselectProp && list.some(p => p.name === preselectProp)) propSel.value = preselectProp;
+                if (list.length === 0) {
+                    propSel.innerHTML = `<option value="" disabled selected>-- None Available --</option>`;
+                    document.getElementById('svAmountInput').value = 0;
+                } else {
+                    propSel.innerHTML = list.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
+                    if (preselectProp && list.some(p => p.name === preselectProp)) propSel.value = preselectProp;
 
-                const chosen = BOARD_PROPERTIES.find(p => p.name === propSel.value);
-                if (chosen) {
-                    if (act === 'buy') document.getElementById('svAmountInput').value = chosen.price;
-                    else if (act === 'rent') {
-                        const info = getPropertyInfo(chosen.name);
-                        if (info) {
-                            document.getElementById('svTargetPlayerSelect').value = info.owner;
-                            document.getElementById('svAmountInput').value = chosen.rents?.[info.level] ?? chosen.rents?.[0] ?? 0;
+                    const chosen = BOARD_PROPERTIES.find(p => p.name === propSel.value);
+                    if (chosen) {
+                        if (act === 'buy') document.getElementById('svAmountInput').value = chosen.price;
+                        else if (act === 'rent') {
+                            const info = getPropertyInfo(chosen.name);
+                            if (info) {
+                                document.getElementById('svTargetPlayerSelect').value = info.owner;
+                                document.getElementById('svAmountInput').value = chosen.rents?.[info.level] ?? chosen.rents?.[0] ?? 0;
+                            }
+                        } else if (act === 'build') {
+                            const info = getPropertyInfo(chosen.name);
+                            const curLvl = info ? info.level : 0;
+                            const tgtLvl = parseFloat(document.getElementById('svLevelSelect').value) || 1;
+                            document.getElementById('svAmountInput').value = Math.round(Math.max(0.5, tgtLvl - curLvl) * (chosen.housePrice || 100));
                         }
-                    } else if (act === 'build') {
-                        const info = getPropertyInfo(chosen.name);
-                        const curLvl = info ? info.level : 0;
-                        const tgtLvl = parseFloat(document.getElementById('svLevelSelect').value) || 1;
-                        document.getElementById('svAmountInput').value = Math.round(Math.max(0.5, tgtLvl - curLvl) * (chosen.housePrice || 100));
                     }
                 }
             }
@@ -1398,9 +1623,10 @@
 
         function updateSurveySplitMath() {
             if (!document.getElementById('svSplitToggle').checked) return;
-            const total = parseFloat(document.getElementById('svAmountInput').value) || 0;
-            const cash = parseFloat(document.getElementById('svSplitCash').value) || 0;
-            document.getElementById('svSplitLoan').value = Math.max(0, total - cash);
+            const total = Math.max(0, parseFloat(document.getElementById('svAmountInput').value) || 0);
+            const cash = Math.max(0, parseFloat(document.getElementById('svSplitCash').value) || 0);
+            const payLater = Math.max(0, parseFloat(document.getElementById('svSplitPayLater').value) || 0);
+            document.getElementById('svSplitLoan').value = Math.max(0, total - cash - payLater);
         }
 
         document.getElementById('svActionSelect').onchange = () => syncSurveyFormFields();
@@ -1412,12 +1638,14 @@
         };
         document.getElementById('svAmountInput').oninput = updateSurveySplitMath;
         document.getElementById('svSplitCash').oninput = updateSurveySplitMath;
+        document.getElementById('svSplitPayLater').oninput = updateSurveySplitMath;
 
         document.getElementById('btnSvCommit').onclick = async () => {
             const act = document.getElementById('svActionSelect').value;
             const total = parseFloat(document.getElementById('svAmountInput').value) || 0;
             const isSplit = document.getElementById('svSplitToggle').checked;
             const cashPart = isSplit ? (parseFloat(document.getElementById('svSplitCash').value) || 0) : total;
+            const payLaterPart = isSplit ? (parseFloat(document.getElementById('svSplitPayLater').value) || 0) : 0;
             const loanPart = isSplit ? (parseFloat(document.getElementById('svSplitLoan').value) || 0) : 0;
 
             await commitLedgerAction({
@@ -1429,8 +1657,38 @@
                 totalAmount: total,
                 isSplit,
                 cashPayment: cashPart,
+                payLaterAmount: payLaterPart,
                 loanAmount: loanPart
             });
+
+            // Trigger deferred Mr. Monopoly jump if player is NOT in Jail
+            if (pendingMrMonopoly[svPlayer]) {
+                delete pendingMrMonopoly[svPlayer];
+                const p = roomData?.players?.[svPlayer];
+                if (p && !p.inJail) {
+                    const startPos = p.position ?? 0;
+                    const mrNext = resolveMrMonopolyDestination(startPos);
+                    let passedGo = false;
+                    if (mrNext < startPos) {
+                        p.cash = Number(p.cash || 0) + 200;
+                        passedGo = true;
+                    }
+                    p.position = mrNext;
+                    await updateDoc(roomRef, {
+                        players: roomData.players,
+                        logs: [{
+                            time: new Date().toLocaleTimeString(),
+                            text: `${svPlayer} (Mr. Monopoly) jumped to ${BOARD_TILES[mrNext].name}${passedGo ? ' (+$200 Passed GO)' : ''}`,
+                            actor: svPlayer,
+                            _ts: Date.now()
+                        }, ...(roomData.logs || [])]
+                    });
+                    spawnTargetedPopup("Mr. Monopoly", `Now resolve action at ${BOARD_TILES[mrNext].name}.`, "casino", "amber");
+                    prepareSurveyStep3(mrNext);
+                    goToSurveyStep(3);
+                    return;
+                }
+            }
 
             goToSurveyStep(1);
         };
@@ -1443,6 +1701,65 @@
         document.getElementById('btnDrawerEndGame').onclick = () => { cornerDrawer.classList.add('hidden'); document.getElementById('btnOpenEndGameModal').click(); };
         document.getElementById('btnDrawerAdmin').onclick = () => { cornerDrawer.classList.add('hidden'); document.getElementById('btnOpenAdminOverride').click(); };
         document.getElementById('btnDrawerProps').onclick = () => { cornerDrawer.classList.add('hidden'); openPropsInspector(svPlayer || currentUser); };
+        document.getElementById('btnDrawerDebts').onclick = () => { cornerDrawer.classList.add('hidden'); openDebtsModal(); };
+        document.getElementById('btnOpenDebtsNav').onclick = () => openDebtsModal();
+        document.getElementById('btnCloseDebtsModal').onclick = () => document.getElementById('debtsModal').classList.add('hidden');
+
+        function openDebtsModal() {
+            const debts = Array.isArray(roomData?.debts) ? roomData.debts : [];
+            const container = document.getElementById('debtsListContainer');
+            if (debts.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No active directional debts (Player -> Bank, Player -> Player, or Bank -> Player).</p>`;
+            } else {
+                container.innerHTML = debts.map((d, idx) => `
+                    <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs gap-2">
+                        <div class="font-bold text-white flex items-center gap-1.5">
+                            <span class="text-rose-300">${d.from}</span>
+                            <span class="text-slate-500">-&gt;</span>
+                            <span class="text-emerald-300">${d.to}</span>
+                            ${d.from === 'Bank' ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono">IRL IOU</span>' : ''}
+                        </div>
+                        <div class="flex items-center gap-2 font-mono">
+                            <span class="text-amber-400 font-black">$${Number(d.amount || 0).toLocaleString()}</span>
+                            <button type="button" data-settle-debt-idx="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">
+                                Settle
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                container.querySelectorAll('[data-settle-debt-idx]').forEach(btn => {
+                    btn.onclick = async () => {
+                        const i = parseInt(btn.dataset.settleDebtIdx, 10);
+                        const entry = debts[i];
+                        if (!entry) return;
+                        const nextDebts = debts.filter((_, idx) => idx !== i);
+                        const updatedPlayers = JSON.parse(JSON.stringify(roomData.players || {}));
+                        if (entry.from === 'Bank' && updatedPlayers[entry.to]) {
+                            updatedPlayers[entry.to].cash = Number(updatedPlayers[entry.to].cash || 0) + Number(entry.amount || 0);
+                        } else if (updatedPlayers[entry.from]) {
+                            updatedPlayers[entry.from].cash = Number(updatedPlayers[entry.from].cash || 0) - Number(entry.amount || 0);
+                            if (entry.to === 'Bank') {
+                                updatedPlayers[entry.from].loans = Math.max(0, Number(updatedPlayers[entry.from].loans || 0) - Number(entry.amount || 0));
+                            } else if (updatedPlayers[entry.to]) {
+                                updatedPlayers[entry.to].cash = Number(updatedPlayers[entry.to].cash || 0) + Number(entry.amount || 0);
+                            }
+                        }
+                        await updateDoc(roomRef, {
+                            players: updatedPlayers,
+                            debts: nextDebts,
+                            logs: [{
+                                time: new Date().toLocaleTimeString(),
+                                text: `Settled debt: ${entry.from} -> ${entry.to} ($${entry.amount})`,
+                                _ts: Date.now()
+                            }, ...(roomData.logs || [])]
+                        });
+                        openDebtsModal();
+                    };
+                });
+            }
+            document.getElementById('debtsModal').classList.remove('hidden');
+        }
 
         // =====================================================================
         // PC DASHBOARD ENGINE & KEYBOARD HOTKEYS
@@ -1467,6 +1784,7 @@
         const splitLoanPaymentToggle = document.getElementById('splitLoanPaymentToggle');
         const splitPaymentRow = document.getElementById('splitPaymentRow');
         const splitCashInput = document.getElementById('splitCashInput');
+        const splitPayLaterInput = document.getElementById('splitPayLaterInput');
         const splitLoanInput = document.getElementById('splitLoanInput');
 
         BOARD_TILES.forEach(tile => {
@@ -1483,13 +1801,15 @@
 
         function updateSplitCalculations() {
             if (!splitLoanPaymentToggle.checked) return;
-            const total = parseFloat(txAmountInput.value) || 0;
-            const cashPart = parseFloat(splitCashInput.value) || 0;
-            splitLoanInput.value = Math.max(0, total - cashPart);
+            const total = Math.max(0, parseFloat(txAmountInput.value) || 0);
+            const cashPart = Math.max(0, parseFloat(splitCashInput.value) || 0);
+            const payLaterPart = Math.max(0, parseFloat(splitPayLaterInput.value) || 0);
+            splitLoanInput.value = Math.max(0, total - cashPart - payLaterPart);
         }
 
         txAmountInput.addEventListener('input', updateSplitCalculations);
         splitCashInput.addEventListener('input', updateSplitCalculations);
+        splitPayLaterInput.addEventListener('input', updateSplitCalculations);
 
         function applyTileToReferee(player, tileIndex) {
             const tile = BOARD_TILES[tileIndex];
@@ -1518,20 +1838,7 @@
             }
         }
 
-        function resolveMrMonopolyDestination(startPos) {
-            for (let i = 1; i <= 40; i++) {
-                const targetIdx = (startPos + i) % 40;
-                const tile = BOARD_TILES[targetIdx];
-                if (tile.type === 'prop' && !getPropertyInfo(tile.name)) return targetIdx;
-            }
-            for (let i = 1; i <= 40; i++) {
-                const targetIdx = (startPos + i) % 40;
-                if (BOARD_TILES[targetIdx].type === 'prop') return targetIdx;
-            }
-            return startPos;
-        }
-
-        function renderBusTicketModal(player, startPos, d1, d2) {
+        function renderBusTicketModal(player, startPos, d1, d2, isSurveyMode = false) {
             const modal = document.getElementById('busOptionsModal');
             const list = document.getElementById('busChoicesList');
             list.innerHTML = '';
@@ -1542,16 +1849,32 @@
                 { steps: d1 + d2, label: `Use Combined (${d1 + d2} steps)` }
             ].forEach(ch => {
                 const targetIdx = (startPos + ch.steps) % 40;
+                const passedGo = targetIdx < startPos;
                 const tile = BOARD_TILES[targetIdx];
                 const btn = document.createElement('button');
                 btn.type = "button";
-                btn.className = "w-full p-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-left flex justify-between items-center text-xs";
-                btn.innerHTML = `<span>${ch.label} &rarr; <b class="text-sky-400">${tile.name}</b></span><span class="material-icons text-sm">arrow_forward</span>`;
+                btn.className = "w-full p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-left flex justify-between items-center text-xs";
+                btn.innerHTML = `<span>${ch.label} &rarr; <b class="text-sky-400">${tile.name}</b>${passedGo ? ' <span class="text-emerald-400">(+$200 GO)</span>' : ''}</span><span class="material-icons text-sm">arrow_forward</span>`;
                 btn.onclick = async () => {
                     modal.classList.add('hidden');
-                    roomData.players[player].position = targetIdx;
-                    await updateDoc(roomRef, { players: roomData.players });
-                    applyTileToReferee(player, targetIdx);
+                    const p = roomData.players[player];
+                    if (passedGo) p.cash = Number(p.cash || 0) + 200;
+                    p.position = targetIdx;
+                    await updateDoc(roomRef, {
+                        players: roomData.players,
+                        logs: [{
+                            time: new Date().toLocaleTimeString(),
+                            text: `${player} used Bus Ticket (${ch.steps} steps) -> ${tile.name}${passedGo ? ' (+$200 Passed GO)' : ''}`,
+                            actor: player,
+                            _ts: Date.now()
+                        }, ...(roomData.logs || [])]
+                    });
+                    if (isSurveyMode) {
+                        prepareSurveyStep3(targetIdx);
+                        goToSurveyStep(3);
+                    } else {
+                        applyTileToReferee(player, targetIdx);
+                    }
                 };
                 list.appendChild(btn);
             });
@@ -1566,12 +1889,13 @@
             const p = roomData.players[player];
             if (!p || !p.inJail) return;
 
-            p.cash -= 100;
+            p.cash = Number(p.cash || 0) - 100;
             p.inJail = false;
+            p.jailTurns = 0;
 
             await updateDoc(roomRef, {
                 players: roomData.players,
-                logs: [{ time: new Date().toLocaleTimeString(), text: `${player} paid $100 bail to get out of Jail`, actor: player, _ts: Date.now() }, ...(roomData.logs || [])]
+                logs: [{ time: new Date().toLocaleTimeString(), text: `${player} paid $100 instant bail to leave Jail`, actor: player, _ts: Date.now() }, ...(roomData.logs || [])]
             });
 
             jailStatusIndicator.classList.add('hidden');
@@ -1610,6 +1934,7 @@
                 ? 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-amber-500/20 border-amber-500/40 text-amber-400'
                 : 'px-2.5 py-1 rounded-xl text-[10px] font-bold border transition flex items-center gap-1 bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-400';
             slotSpeedDieWrap.classList.toggle('hidden', !active);
+            slotSpeedDieWrap.classList.toggle('flex', active);
         }
 
         document.getElementById('btnResetKeypadRoll').onclick = resetKeypad;
@@ -1677,44 +2002,118 @@
             const isDouble = d1 === d2;
             let currentPos = p.position ?? 0;
             let inJail = !!p.inJail;
+            let jailTurns = Number(p.jailTurns || 0);
+            let doublesCount = Number(p.doublesCount || 0);
+            let passedGo = false;
 
-            if (inJail && !isDouble) {
-                spawnTargetedPopup("In Jail", `${roller} did not roll doubles.`, "lock", "rose");
-                return;
-            }
             if (inJail) {
-                inJail = false;
-                currentPos = 10;
+                if (isDouble) {
+                    inJail = false;
+                    jailTurns = 0;
+                    doublesCount = 0;
+                    currentPos = 10;
+                    spawnTargetedPopup("Escaped Jail!", `${roller} rolled doubles and exits Jail!`, "lock_open", "emerald");
+                } else {
+                    jailTurns += 1;
+                    p.jailTurns = jailTurns;
+                    if (jailTurns >= 3) {
+                        p.cash = Number(p.cash || 0) - 50;
+                        p.inJail = false;
+                        p.jailTurns = 0;
+                        inJail = false;
+                        currentPos = 10;
+                        spawnTargetedPopup("3 Failed Rolls", `${roller} paid $50 fine and leaves Jail.`, "lock_open", "amber");
+                    } else {
+                        await updateDoc(roomRef, {
+                            players: roomData.players,
+                            logs: [{
+                                time: new Date().toLocaleTimeString(),
+                                text: `${roller} failed Jail roll (${d1}+${d2}) — Attempt ${jailTurns}/3`,
+                                actor: roller,
+                                _ts: Date.now()
+                            }, ...(roomData.logs || [])]
+                        });
+                        spawnTargetedPopup("In Jail", `Attempt ${jailTurns}/3 failed. Pay $100 to leave instantly.`, "lock", "rose");
+                        return;
+                    }
+                }
+            } else {
+                if (isDouble) {
+                    doublesCount += 1;
+                    if (doublesCount >= 3) {
+                        p.position = 10;
+                        p.inJail = true;
+                        p.doublesCount = 0;
+                        p.jailTurns = 0;
+                        delete pendingMrMonopoly[roller];
+                        await updateDoc(roomRef, {
+                            players: roomData.players,
+                            logs: [{
+                                time: new Date().toLocaleTimeString(),
+                                text: `${roller} rolled 3 doubles in a row -> Sent to Jail!`,
+                                actor: roller,
+                                _ts: Date.now()
+                            }, ...(roomData.logs || [])]
+                        });
+                        spawnTargetedPopup("3 Doubles!", `${roller} was sent straight to Jail!`, "lock", "rose");
+                        applyTileToReferee(roller, 10);
+                        return;
+                    }
+                } else {
+                    doublesCount = 0;
+                }
+            }
+
+            p.doublesCount = doublesCount;
+            p.jailTurns = jailTurns;
+
+            if (speedVal === 'bus' && !inJail) {
+                renderBusTicketModal(roller, currentPos, d1, d2, false);
+                return;
             }
 
             const moveSteps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal, 10) : 0);
-            const firstStopPos = (currentPos + moveSteps) % 40;
-            if (firstStopPos < currentPos && !inJail) p.cash += 200;
+            let finalPos = (currentPos + moveSteps) % 40;
+            if (finalPos < currentPos && !inJail) {
+                p.cash = Number(p.cash || 0) + 200;
+                passedGo = true;
+            }
 
-            if (firstStopPos === 30) {
+            if (finalPos === 30) {
                 p.position = 10;
                 p.inJail = true;
-                await updateDoc(roomRef, { players: roomData.players });
+                p.doublesCount = 0;
+                delete pendingMrMonopoly[roller];
+                await updateDoc(roomRef, {
+                    players: roomData.players,
+                    logs: [{
+                        time: new Date().toLocaleTimeString(),
+                        text: `${roller} rolled ${d1}+${d2} -> landed on Go to Jail`,
+                        actor: roller,
+                        _ts: Date.now()
+                    }, ...(roomData.logs || [])]
+                });
                 applyTileToReferee(roller, 10);
                 return;
             }
 
-            p.position = firstStopPos;
+            if (speedVal === 'mr_m' && !inJail) {
+                pendingMrMonopoly[roller] = true;
+            }
+
+            p.position = finalPos;
             p.inJail = inJail;
             const log = {
                 time: new Date().toLocaleTimeString(),
-                text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[firstStopPos].name}`,
+                text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[finalPos].name}${passedGo ? ' (+$200 Passed GO)' : ''}${pendingMrMonopoly[roller] ? ' (Mr. M queued after action)' : ''}`,
                 actor: roller,
                 _ts: Date.now()
             };
             await updateDoc(roomRef, { players: roomData.players, logs: [log, ...(roomData.logs || [])] });
-            applyTileToReferee(roller, firstStopPos);
-            if (speedVal === 'bus' && !inJail) renderBusTicketModal(roller, currentPos, d1, d2);
-            if (speedVal === 'mr_m' && !inJail) {
-                const next = resolveMrMonopolyDestination(firstStopPos);
-                p.position = next;
-                await updateDoc(roomRef, { players: roomData.players });
-                applyTileToReferee(roller, next);
+            applyTileToReferee(roller, finalPos);
+            if (isDouble && !inJail) {
+                resetKeypad();
+                spawnTargetedPopup("Doubles!", `${roller} rolled doubles (${doublesCount}/3)! Roll again after acting.`, "casino", "emerald");
             }
         }
 
@@ -1726,7 +2125,7 @@
 
             if (e.key === 'Escape') {
                 resetKeypad();
-                ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'endGameModal', 'adminModal'].forEach(id => {
+                ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'debtsModal', 'endGameModal', 'adminModal'].forEach(id => {
                     document.getElementById(id).classList.add('hidden');
                 });
                 if (isTypingField) e.target.blur();
@@ -1734,7 +2133,7 @@
             }
 
             if (e.key === 'Enter' && !e.shiftKey) {
-                const anyModalOpen = ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'endGameModal', 'adminModal']
+                const anyModalOpen = ['busOptionsModal', 'communityCardModal', 'shareRoomModal', 'propsModal', 'debtsModal', 'endGameModal', 'adminModal']
                     .some(id => !document.getElementById(id).classList.contains('hidden'));
                 if (!anyModalOpen) {
                     e.preventDefault();
@@ -1792,6 +2191,7 @@
         document.getElementById('btnCloseCardModal').onclick = () => communityModal.classList.add('hidden');
         document.getElementById('btnCardSalary').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect'; syncActionFields(); txAmountInput.value = 100; };
         document.getElementById('btnCardPayFee').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 50; };
+        document.getElementById('btnCardDrunkFine').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 20; };
         document.getElementById('btnCardBirthday').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect_all'; syncActionFields(); txAmountInput.value = 10; };
         document.getElementById('btnCardRepairsA').onclick = () => {
             communityModal.classList.add('hidden');
@@ -1846,7 +2246,9 @@
                 opt.value = "";
                 opt.textContent = "-- None Available --";
                 opt.disabled = true;
+                opt.selected = true;
                 txPropertySelect.appendChild(opt);
+                txAmountInput.value = 0;
             } else {
                 filteredProperties.forEach(prop => {
                     const opt = document.createElement('option');
@@ -1885,6 +2287,8 @@
                     if (propObj && propObj.rents) {
                         txAmountInput.value = propObj.rents[info.level] !== undefined ? propObj.rents[info.level] : propObj.rents[0];
                     }
+                } else {
+                    txAmountInput.value = 0;
                 }
             } else if (action === 'build') {
                 targetPropertyCol.classList.remove('hidden');
@@ -1896,7 +2300,7 @@
                 const currentLevel = info ? info.level : 0;
                 const levelDiff = Math.max(0.5, chosenLevel - currentLevel);
                 const houseBase = propObj ? propObj.housePrice : 100;
-                txAmountInput.value = Math.round(levelDiff * houseBase);
+                txAmountInput.value = propObj ? Math.round(levelDiff * houseBase) : 0;
             } else if (action === 'player_loan' || action === 'repay_player_loan') {
                 targetPropertyCol.classList.add('hidden');
                 targetBuildingCol.classList.add('hidden');
@@ -1935,13 +2339,15 @@
         txBuildingLevelSelect.addEventListener('change', syncActionFields);
 
         document.getElementById('btnSubmitTx').onclick = async () => {
+            const actingPlayer = txPlayerSelect.value;
             const totalAmount = parseFloat(txAmountInput.value) || 0;
             const isSplit = splitLoanPaymentToggle.checked;
             const cashPayment = isSplit ? (parseFloat(splitCashInput.value) || 0) : totalAmount;
+            const payLaterAmount = isSplit ? (parseFloat(splitPayLaterInput.value) || 0) : 0;
             const loanAmount = isSplit ? (parseFloat(splitLoanInput.value) || 0) : 0;
 
             await commitLedgerAction({
-                actingPlayer: txPlayerSelect.value,
+                actingPlayer,
                 action: txActionType.value,
                 targetProp: txPropertySelect.value,
                 targetPayee: txTargetPlayerSelect.value,
@@ -1949,8 +2355,35 @@
                 totalAmount,
                 isSplit,
                 cashPayment,
+                payLaterAmount,
                 loanAmount
             });
+
+            if (pendingMrMonopoly[actingPlayer]) {
+                delete pendingMrMonopoly[actingPlayer];
+                const p = roomData?.players?.[actingPlayer];
+                if (p && !p.inJail) {
+                    const startPos = p.position ?? 0;
+                    const mrNext = resolveMrMonopolyDestination(startPos);
+                    let passedGo = false;
+                    if (mrNext < startPos) {
+                        p.cash = Number(p.cash || 0) + 200;
+                        passedGo = true;
+                    }
+                    p.position = mrNext;
+                    await updateDoc(roomRef, {
+                        players: roomData.players,
+                        logs: [{
+                            time: new Date().toLocaleTimeString(),
+                            text: `${actingPlayer} (Mr. Monopoly) jumped to ${BOARD_TILES[mrNext].name}${passedGo ? ' (+$200 Passed GO)' : ''}`,
+                            actor: actingPlayer,
+                            _ts: Date.now()
+                        }, ...(roomData.logs || [])]
+                    });
+                    spawnTargetedPopup("Mr. Monopoly", `Now resolve action at ${BOARD_TILES[mrNext].name}.`, "casino", "amber");
+                    applyTileToReferee(actingPlayer, mrNext);
+                }
+            }
         };
 
         // Properties Portfolio Modal
@@ -1974,7 +2407,7 @@
         document.getElementById('boxMyProps').onclick = () => openPropsInspector(txPlayerSelect.value || currentUser);
         document.getElementById('btnClosePropsModal').onclick = () => document.getElementById('propsModal').classList.add('hidden');
 
-        // Admin Override Modal
+        // Admin Override & Undo Modal
         const adminModal = document.getElementById('adminModal');
         const adminPlayerSelect = document.getElementById('adminPlayerSelect');
         document.getElementById('btnOpenAdminOverride').onclick = () => {
@@ -1985,6 +2418,22 @@
             adminModal.classList.remove('hidden');
         };
         document.getElementById('btnCloseAdminModal').onclick = () => adminModal.classList.add('hidden');
+
+        document.getElementById('btnUndoLastAction').onclick = async () => {
+            const hist = roomData?.history || [];
+            if (hist.length === 0) {
+                spawnTargetedPopup("Nothing to Undo", "No previous snapshots saved.", "info", "amber");
+                return;
+            }
+            const [latest, ...rest] = hist;
+            await updateDoc(roomRef, {
+                players: latest.players,
+                logs: latest.logs,
+                history: rest
+            });
+            adminModal.classList.add('hidden');
+            spawnTargetedPopup("Undone", "Reverted to the previous game state.", "undo", "emerald");
+        };
 
         function syncAdminInputs() {
             const p = roomData?.players?.[adminPlayerSelect.value];
@@ -2048,8 +2497,9 @@
 
             if (p.inJail) {
                 jailStatusIndicator.classList.remove('hidden');
+                jailStatusIndicator.textContent = `In Jail (${p.jailTurns || 0}/3)`;
                 btnPayJailBail.classList.remove('hidden');
-                turnPlayerStatus.textContent = `${activeRoller} is currently locked in Jail`;
+                turnPlayerStatus.textContent = `${activeRoller} is in Jail (${p.jailTurns || 0}/3 rolls used)`;
             } else {
                 jailStatusIndicator.classList.add('hidden');
                 btnPayJailBail.classList.add('hidden');
@@ -2149,7 +2599,7 @@
                         <div class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <span>${name}</span>
                             <span class="text-[9px] px-2 py-0.5 rounded-full font-mono bg-white/60 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400 font-bold">${role}</span>
-                            ${p.inJail ? '<span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 font-bold">JAIL</span>' : ''}
+                            ${p.inJail ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-400 font-bold">JAIL ${p.jailTurns || 0}/3</span>` : ''}
                         </div>
                         <div class="text-[10px] text-slate-400 font-mono mt-0.5">
                             Tile ${pos}: ${tileName} | Props: ${props.length} | Loans: $${loans}
@@ -2175,10 +2625,10 @@
 
         function formatHighlightedLog(rawText) {
             let formatted = rawText;
-            ['paid', 'rent', 'bought', 'upgraded', 'collected', 'loan', 'repaid', 'borrowed', 'moved to'].forEach(act => {
+            ['paid', 'rent', 'bought', 'upgraded', 'collected', 'loan', 'repaid', 'borrowed', 'moved to', 'jumped to'].forEach(act => {
                 formatted = formatted.replace(new RegExp(`\\b${act}\\b`, 'gi'), `<span class="log-highlight-action">$&</span>`);
             });
-            return formatted.replace(/\$(\d[\d,]*)/g, `<span class="log-highlight-money">$$$1</span>`);
+            return formatted.replace(/\$(\d[\d,]*)/g, (_, amt) => `<span class="log-highlight-money">$${amt}</span>`);
         }
 
         function renderLogs() {
@@ -2212,7 +2662,56 @@
         };
         document.getElementById('btnCloseShareModal').onclick = () => document.getElementById('shareRoomModal').classList.add('hidden');
 
-        document.getElementById('btnOpenEndGameModal').onclick = () => document.getElementById('endGameModal').classList.remove('hidden');
+        // Build count.html share URL for auto-extraction in add.html
+        function buildCountShareUrl(playerName, pData, matchDocId) {
+            const base = `${window.location.origin}/g-mono/count.html`;
+            const params = new URLSearchParams();
+            const propPairs = [];
+            const specials = [];
+
+            (pData.properties || []).forEach(pr => {
+                const name = typeof pr === 'string' ? pr : pr.name;
+                const lvl = typeof pr === 'object' ? (pr.level || 0) : 0;
+                const cityIdx = COUNT_CITY_ORDER.indexOf(name);
+                if (cityIdx >= 0) propPairs.push(cityIdx, lvl);
+                const uIdx = COUNT_UTILITY_NAMES.indexOf(name);
+                if (uIdx >= 0) specials.push(`u${uIdx}`);
+                const sIdx = COUNT_STATION_NAMES.indexOf(name);
+                if (sIdx >= 0) specials.push(`s${sIdx}`);
+            });
+
+            if (propPairs.length) params.set('props', propPairs.join(','));
+            if (specials.length) params.set('specials', specials.join(','));
+            const cashVal = Number(pData.cash || 0);
+            if (cashVal > 0) params.set('cash_total', cashVal);
+            const totalDebt = Number(pData.loans || 0) + Number(pData.payLaterDebt || 0);
+            if (totalDebt > 0) params.set('debts', totalDebt);
+            if (playerName) params.set('player', playerName);
+            if (matchDocId) params.set('gameId', matchDocId);
+            return `${base}?${params.toString()}`;
+        }
+
+        function renderEndGameMemberMapping() {
+            const container = document.getElementById('endGameMemberMapList');
+            const names = Object.keys(roomData?.players || {});
+            container.innerHTML = names.map(name => {
+                const matched = registeredMembersList.find(m => m.toLowerCase() === name.toLowerCase()) || '';
+                const options = registeredMembersList.map(m => `<option value="${m}" ${m === matched ? 'selected' : ''}>${m}</option>`).join('');
+                return `<div class="flex items-center gap-2 text-xs">
+                    <span class="font-bold text-white w-24 truncate">${name}</span>
+                    <select data-map-room-name="${name}" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1 text-xs text-slate-200">
+                        <option value="__CUSTOM__" ${!matched ? 'selected' : ''}>Custom Guest (${name})</option>
+                        ${options}
+                    </select>
+                </div>`;
+            }).join('');
+        }
+
+        document.getElementById('btnOpenEndGameModal').onclick = async () => {
+            if (registeredMembersList.length === 0) await loadRegisteredMembers();
+            renderEndGameMemberMapping();
+            document.getElementById('endGameModal').classList.remove('hidden');
+        };
         document.getElementById('btnCloseEndGameModal').onclick = () => document.getElementById('endGameModal').classList.add('hidden');
 
         document.getElementById('btnEndAndRecord').onclick = async () => {
@@ -2232,18 +2731,23 @@
 
             const matchDocId = `${datePrefix}-${String(sameDayCount + 1).padStart(2, '0')}`;
             const rawPlayers = Object.entries(roomData.players || {}).map(([name, p]) => {
+                const sel = document.querySelector(`[data-map-room-name="${name}"]`);
+                const mappedVal = sel ? sel.value : '__CUSTOM__';
+                const isGuest = mappedVal === '__CUSTOM__';
+                const finalName = isGuest ? name : mappedVal;
                 const props = p.properties || [];
                 const ownedCities = props.map(pr => typeof pr === 'string' ? pr : pr.name);
-                const netEarnings = Number(p.cash || 0) - Number(p.loans || 0);
+                const netEarnings = Number(p.cash || 0) - Number(p.loans || 0) - Number(p.payLaterDebt || 0);
                 return {
-                    name,
-                    isMember: true,
-                    isGuest: false,
+                    name: finalName,
+                    isMember: !isGuest,
+                    isGuest,
                     cash: netEarnings,
                     earnings: netEarnings,
                     cities: ownedCities.length,
-                    stations: 0,
-                    ownedCities
+                    stations: ownedCities.filter(n => COUNT_STATION_NAMES.includes(n) || COUNT_UTILITY_NAMES.includes(n)).length,
+                    ownedCities,
+                    scoreUrl: buildCountShareUrl(finalName, p, matchDocId)
                 };
             });
 
@@ -2266,6 +2770,8 @@
                 officialMatchId: matchDocId,
                 archivedAt: new Date().toISOString()
             });
+            localStorage.removeItem('vip_active_room_code');
+            localStorage.removeItem('vip_active_user');
             await deleteDoc(roomRef);
             window.location.href = "archive.html";
         };
@@ -2276,6 +2782,8 @@
                 status: "Saved / Paused",
                 savedAt: new Date().toISOString()
             });
+            localStorage.removeItem('vip_active_room_code');
+            localStorage.removeItem('vip_active_user');
             await deleteDoc(roomRef);
             window.location.href = "archive.html";
         };
