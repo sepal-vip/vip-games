@@ -221,11 +221,16 @@
                 <!-- Match Header -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-200 dark:border-slate-800/80 pb-6 gap-4">
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <h1 class="text-2xl font-black text-slate-900 dark:text-white font-mono">${cleanId}</h1>
                             <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full ${isRanked ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'}">
                                 ${isRanked ? 'Ranked Match' : 'Practice / Casual'}
                             </span>
+                            ${game.trackedByTracker ? `
+                                <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                                    <span class="material-icons text-[11px]">verified</span> Tracked with Monopoly Tracker
+                                </span>
+                            ` : ''}
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-3">
                             <span>Date: <strong class="text-slate-800 dark:text-slate-200 font-mono">${dateStr}</strong></span>

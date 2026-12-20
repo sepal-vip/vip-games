@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monopoly Tracker - Saved & Archived Games</title>
+    <title>Monopoly Tracker - Active, Saved &amp; Archived Games</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = { darkMode: 'class' }
@@ -41,130 +41,319 @@
         <header class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 ring-1 ring-amber-500/20">
             <div>
                 <h1 class="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                    <span class="material-icons text-amber-500">inventory_2</span> Saved Sessions &amp; Archives
+                    <span class="material-icons text-amber-500">inventory_2</span> Sessions, Active Matches &amp; Archives
                 </h1>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Reactivate paused games or inspect completed session ledgers.</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Manage active live tables, reactivate paused games, or delete and inspect archives.</p>
             </div>
-            <div class="flex rounded-2xl bg-white/40 dark:bg-slate-950/70 p-1 border border-slate-200 dark:border-slate-800 text-xs font-bold">
-                <button id="tabSavedBtn" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 transition shadow-sm">Saved for Later</button>
-                <button id="tabArchivedBtn" class="px-4 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition">Ended / Archived</button>
+            <div class="flex flex-wrap rounded-2xl bg-white/40 dark:bg-slate-950/70 p-1 border border-slate-200 dark:border-slate-800 text-xs font-bold gap-1">
+                <button id="tabActiveBtn" class="px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Active Live
+                </button>
+                <button id="tabSavedBtn" class="px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 transition shadow-sm">Saved for Later</button>
+                <button id="tabArchivedBtn" class="px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition">Ended / Archived</button>
             </div>
         </header>
 
-        <div id="gamesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="col-span-full py-12 text-center text-xs text-slate-500">Loading saved records...</div>
+        <div id="gamesContainer" class="space-y-6">
+            <div class="py-12 text-center text-xs text-slate-500">Loading saved records...</div>
         </div>
     </main>
+
+    <!-- Custom Action Confirmation Modal (no browser confirm/alert) -->
+    <div id="confirmActionModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-800 text-center">
+            <div id="confirmModalIconWrap" class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+                <span id="confirmModalIcon" class="material-icons text-2xl">delete_forever</span>
+            </div>
+            <div class="space-y-1">
+                <h3 id="confirmModalTitle" class="text-sm font-black text-white uppercase tracking-wider">Confirm Action</h3>
+                <p id="confirmModalMessage" class="text-xs text-slate-400">Are you sure?</p>
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button type="button" id="btnConfirmCancel" class="flex-1 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 font-bold text-xs hover:text-white transition">Cancel</button>
+                <button type="button" id="btnConfirmProceed" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition shadow-md">Confirm</button>
+            </div>
+        </div>
+    </div>
 
     <script type="module">
         import { db, collection, getDocs, doc, setDoc, deleteDoc } from "../../web-info/firebase.js";
 
         let currentTab = "saved";
+        const tabActiveBtn = document.getElementById('tabActiveBtn');
         const tabSavedBtn = document.getElementById('tabSavedBtn');
         const tabArchivedBtn = document.getElementById('tabArchivedBtn');
         const gamesContainer = document.getElementById('gamesContainer');
 
-        tabSavedBtn.onclick = () => {
-            currentTab = "saved";
-            tabSavedBtn.className = "px-4 py-2 rounded-xl bg-amber-500 text-slate-950 transition shadow-sm";
-            tabArchivedBtn.className = "px-4 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition";
-            loadRecords();
-        };
+        const activeBtnClass = "px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 transition shadow-sm flex items-center gap-1.5";
+        const inactiveBtnClass = "px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition flex items-center gap-1.5";
 
-        tabArchivedBtn.onclick = () => {
-            currentTab = "archived";
-            tabArchivedBtn.className = "px-4 py-2 rounded-xl bg-amber-500 text-slate-950 transition shadow-sm";
-            tabSavedBtn.className = "px-4 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-white transition";
+        function setActiveTab(tab) {
+            currentTab = tab;
+            tabActiveBtn.className = tab === "active" ? activeBtnClass : inactiveBtnClass;
+            tabSavedBtn.className = tab === "saved" ? activeBtnClass : inactiveBtnClass;
+            tabArchivedBtn.className = tab === "archived" ? activeBtnClass : inactiveBtnClass;
             loadRecords();
-        };
+        }
+
+        tabActiveBtn.onclick = () => setActiveTab("active");
+        tabSavedBtn.onclick = () => setActiveTab("saved");
+        tabArchivedBtn.onclick = () => setActiveTab("archived");
+
+        // In-page confirmation modal helper
+        function showConfirmModal({ title, message, icon = "delete_forever", tone = "rose", onConfirm }) {
+            const modal = document.getElementById('confirmActionModal');
+            const iconWrap = document.getElementById('confirmModalIconWrap');
+            const iconEl = document.getElementById('confirmModalIcon');
+            const proceedBtn = document.getElementById('btnConfirmProceed');
+
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+            iconEl.textContent = icon;
+
+            const toneMap = {
+                rose: { wrap: "bg-rose-500/20 text-rose-400", btn: "bg-rose-600 hover:bg-rose-500 text-white" },
+                amber: { wrap: "bg-amber-500/20 text-amber-400", btn: "bg-amber-500 hover:bg-amber-400 text-slate-950" },
+                emerald: { wrap: "bg-emerald-500/20 text-emerald-400", btn: "bg-emerald-600 hover:bg-emerald-500 text-white" }
+            };
+            const t = toneMap[tone] || toneMap.rose;
+            iconWrap.className = `w-12 h-12 rounded-2xl flex items-center justify-center mx-auto ${t.wrap}`;
+            proceedBtn.className = `flex-1 py-2.5 rounded-xl font-bold text-xs transition shadow-md ${t.btn}`;
+
+            modal.classList.remove('hidden');
+            document.getElementById('btnConfirmCancel').onclick = () => modal.classList.add('hidden');
+            proceedBtn.onclick = async () => {
+                modal.classList.add('hidden');
+                await onConfirm();
+            };
+        }
+
+        function parseRecordTimestamp(data) {
+            const raw = data.archivedAt || data.savedAt || data.reactivatedAt || data.createdAt;
+            if (!raw) return 0;
+            if (typeof raw?.toMillis === 'function') return raw.toMillis();
+            const parsed = Date.parse(raw);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function formatDateGroupLabel(ts) {
+            if (!ts) return "Unknown Date";
+            return new Date(ts).toLocaleDateString(undefined, {
+                weekday: 'short',
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
 
         async function loadRecords() {
-            gamesContainer.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">Fetching records...</div>`;
-            const collectionPath = currentTab === "saved" 
-                ? collection(db, "games", "Monopoly", "saved_games") 
-                : collection(db, "games", "Monopoly", "archived_rooms");
+            gamesContainer.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">Fetching records...</div>`;
+            const collectionPath = currentTab === "active"
+                ? collection(db, "games", "Monopoly", "rooms")
+                : currentTab === "saved"
+                    ? collection(db, "games", "Monopoly", "saved_games")
+                    : collection(db, "games", "Monopoly", "archived_rooms");
 
             try {
                 const snap = await getDocs(collectionPath);
                 if (snap.empty) {
-                    gamesContainer.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-slate-500">No ${currentTab} sessions found.</div>`;
+                    const label = currentTab === "active" ? "active live" : currentTab;
+                    gamesContainer.innerHTML = `<div class="py-12 text-center text-xs text-slate-500">No ${label} sessions found.</div>`;
                     return;
                 }
 
-                gamesContainer.innerHTML = '';
+                // Collect & sort newest-first by date
+                const items = [];
                 snap.forEach(d => {
-                    const data = d.data();
-                    const code = data.roomCode || d.id;
-                    const date = data.createdAt ? new Date(data.createdAt).toLocaleDateString() : 'N/A';
-                    const players = data.players || {};
-                    const pNames = Object.keys(players).join(', ');
+                    const data = d.data() || {};
+                    items.push({ id: d.id, data, ts: parseRecordTimestamp(data) });
+                });
+                items.sort((a, b) => b.ts - a.ts);
 
-                    const card = document.createElement('div');
-                    card.className = "glass-panel p-5 rounded-3xl space-y-4 shadow-xl flex flex-col justify-between border border-slate-800";
-card.innerHTML = `
-    <div class="space-y-2.5">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-                <span class="font-mono font-black text-amber-500 text-sm tracking-wider">${code}</span>
-                <span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-300">
-                    ${data.status || (currentTab === "saved" ? "Paused" : "Archived")}
-                </span>
-            </div>
-            <span class="text-[10px] text-slate-500 font-mono">${date}</span>
-        </div>
+                // Group items by formatted date
+                const groups = new Map();
+                items.forEach(item => {
+                    const groupKey = formatDateGroupLabel(item.ts);
+                    if (!groups.has(groupKey)) groups.set(groupKey, []);
+                    groups.get(groupKey).push(item);
+                });
 
-        <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-            <span class="text-slate-400">Host:</span>
-            <span>${data.hostName || 'Unknown'}</span>
-        </div>
+                gamesContainer.innerHTML = '';
+                groups.forEach((groupItems, dateLabel) => {
+                    const section = document.createElement('section');
+                    section.className = "space-y-3";
 
-        <div class="text-[11px] text-slate-400">
-            Players: <span class="text-slate-200 font-medium">${pNames || 'None'}</span>
-        </div>
+                    const header = document.createElement('div');
+                    header.className = "flex items-center gap-2 px-1";
+                    header.innerHTML = `
+                        <span class="material-icons text-amber-500 text-sm">calendar_today</span>
+                        <h2 class="text-xs font-black uppercase tracking-wider text-slate-300">${dateLabel}</h2>
+                        <span class="text-[10px] font-mono text-slate-500 bg-slate-900/70 border border-slate-800 px-2 py-0.5 rounded-full">${groupItems.length}</span>
+                        <div class="flex-1 h-px bg-slate-800/80 ml-1"></div>
+                    `;
+                    section.appendChild(header);
 
-        ${data.officialMatchId ? `
-            <div class="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-lg">
-                Official Match ID: ${data.officialMatchId}
-            </div>
-        ` : ''}
-    </div>
+                    const grid = document.createElement('div');
+                    grid.className = "grid grid-cols-1 md:grid-cols-2 gap-4";
 
-    <div class="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-        <button class="btn-reactivate px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1">
-            <span class="material-icons text-sm">play_arrow</span> Reactivate Table
-        </button>
+                    groupItems.forEach(({ id, data, ts }) => {
+                        const code = data.roomCode || id;
+                        const timeLabel = ts ? new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'N/A';
+                        const players = data.players || {};
+                        const pNames = Object.keys(players).join(', ');
+                        const isLive = currentTab === "active";
 
-        <div class="flex items-center gap-1.5">
-            <a href="replay.html?code=${encodeURIComponent(code)}" class="px-2.5 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 font-bold rounded-xl text-xs transition flex items-center gap-1">
-                <span class="material-icons text-sm">videocam</span> Replay / Video
-            </a>
+                        const statusBadge = isLive
+                            ? `<span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border bg-emerald-500/15 border-emerald-500/30 text-emerald-400">Live</span>`
+                            : `<span class="text-[9px] font-bold uppercase px-2 py-0.5 rounded-full border bg-white/40 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-300">${data.status || (currentTab === "saved" ? "Paused" : "Archived")}</span>`;
 
-            ${data.countUrl || data.officialMatchId ? `
-                <a href="${data.countUrl || `../view.html?game=${encodeURIComponent(data.officialMatchId)}`}" class="px-2.5 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 font-bold rounded-xl text-xs transition flex items-center gap-1">
-                    <span class="material-icons text-sm">calculate</span> Scorecard
-                </a>
-            ` : ''}
-        </div>
-    </div>
-`;
+                        const primaryActionsHtml = isLive
+                            ? `
+                                <a href="game.html?code=${encodeURIComponent(code)}&user=${encodeURIComponent(data.hostName || '')}" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1">
+                                    <span class="material-icons text-sm">login</span> Join
+                                </a>
+                                <button class="btn-archive px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-400 font-bold rounded-xl text-xs transition flex items-center gap-1">
+                                    <span class="material-icons text-sm">pause_circle</span> Archive
+                                </button>
+                                <button class="btn-end px-2.5 py-1.5 bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 font-bold rounded-xl text-xs transition flex items-center gap-1">
+                                    <span class="material-icons text-sm">stop_circle</span> End
+                                </button>
+                            `
+                            : `
+                                <button class="btn-reactivate px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition shadow-sm flex items-center gap-1">
+                                    <span class="material-icons text-sm">play_arrow</span> Reactivate
+                                </button>
+                            `;
 
-                    card.querySelector('.btn-reactivate').onclick = async () => {
-                        if (!confirm(`Reactivate room ${code} back to live sessions?`)) return;
-                        // Move back to active rooms collection
-                        await setDoc(doc(db, "games", "Monopoly", "rooms", code), {
-                            ...data,
-                            status: "Active",
-                            reactivatedAt: new Date().toISOString()
-                        });
-                        // Remove from current collection
-                        await deleteDoc(doc(collectionPath, d.id));
-                        window.location.href = `game.html?code=${code}&user=${encodeURIComponent(data.hostName || '')}&role=master`;
-                    };
+                        const card = document.createElement('div');
+                        card.className = "glass-panel p-5 rounded-3xl space-y-4 shadow-xl flex flex-col justify-between border border-slate-800";
+                        card.innerHTML = `
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-black text-amber-500 text-sm tracking-wider">${code}</span>
+                                        ${statusBadge}
+                                    </div>
+                                    <span class="text-[10px] text-slate-500 font-mono">${timeLabel}</span>
+                                </div>
 
-                    gamesContainer.appendChild(card);
+                                <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    <span class="text-slate-400">Host:</span>
+                                    <span>${data.hostName || 'Unknown'}</span>
+                                </div>
+
+                                <div class="text-[11px] text-slate-400">
+                                    Players: <span class="text-slate-200 font-medium">${pNames || 'None'}</span>
+                                </div>
+
+                                ${data.officialMatchId ? `
+                                    <div class="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-lg">
+                                        Official Match ID: ${data.officialMatchId}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="pt-3 border-t border-slate-200 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${primaryActionsHtml}
+                                </div>
+
+                                <div class="flex items-center gap-1.5">
+                                    <a href="replay.html?code=${encodeURIComponent(code)}" class="px-2.5 py-1.5 bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 font-bold rounded-xl text-xs transition flex items-center gap-1" title="Replay / Video">
+                                        <span class="material-icons text-sm">videocam</span>
+                                    </a>
+
+                                    ${data.countUrl || data.officialMatchId ? `
+                                        <a href="${data.countUrl || `../view.html?game=${encodeURIComponent(data.officialMatchId)}`}" class="px-2.5 py-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 font-bold rounded-xl text-xs transition flex items-center gap-1" title="Scorecard">
+                                            <span class="material-icons text-sm">calculate</span>
+                                        </a>
+                                    ` : ''}
+
+                                    <button class="btn-delete px-2.5 py-1.5 bg-rose-600/15 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 font-bold rounded-xl text-xs transition flex items-center gap-1" title="Delete Match">
+                                        <span class="material-icons text-sm">delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+
+                        // Delete action (available on all tabs)
+                        card.querySelector('.btn-delete').onclick = () => {
+                            showConfirmModal({
+                                title: "Delete Match",
+                                message: `Permanently delete room ${code}? This cannot be undone.`,
+                                icon: "delete_forever",
+                                tone: "rose",
+                                onConfirm: async () => {
+                                    await deleteDoc(doc(collectionPath, id));
+                                    loadRecords();
+                                }
+                            });
+                        };
+
+                        if (isLive) {
+                            card.querySelector('.btn-archive').onclick = () => {
+                                showConfirmModal({
+                                    title: "Archive / Save for Later",
+                                    message: `Pause room ${code} and move it to Saved for Later?`,
+                                    icon: "pause_circle",
+                                    tone: "amber",
+                                    onConfirm: async () => {
+                                        await setDoc(doc(db, "games", "Monopoly", "saved_games", code), {
+                                            ...data,
+                                            status: "Saved / Paused",
+                                            savedAt: new Date().toISOString()
+                                        });
+                                        await deleteDoc(doc(collectionPath, id));
+                                        loadRecords();
+                                    }
+                                });
+                            };
+
+                            card.querySelector('.btn-end').onclick = () => {
+                                showConfirmModal({
+                                    title: "End Live Match",
+                                    message: `End room ${code} and move it to Ended / Archived?`,
+                                    icon: "stop_circle",
+                                    tone: "emerald",
+                                    onConfirm: async () => {
+                                        await setDoc(doc(db, "games", "Monopoly", "archived_rooms", code), {
+                                            ...data,
+                                            status: "Ended",
+                                            archivedAt: new Date().toISOString()
+                                        });
+                                        await deleteDoc(doc(collectionPath, id));
+                                        loadRecords();
+                                    }
+                                });
+                            };
+                        } else {
+                            card.querySelector('.btn-reactivate').onclick = () => {
+                                showConfirmModal({
+                                    title: "Reactivate Table",
+                                    message: `Reactivate room ${code} back to live sessions?`,
+                                    icon: "play_arrow",
+                                    tone: "amber",
+                                    onConfirm: async () => {
+                                        await setDoc(doc(db, "games", "Monopoly", "rooms", code), {
+                                            ...data,
+                                            status: "Active",
+                                            reactivatedAt: new Date().toISOString()
+                                        });
+                                        await deleteDoc(doc(collectionPath, id));
+                                        window.location.href = `game.html?code=${encodeURIComponent(code)}&user=${encodeURIComponent(data.hostName || '')}&role=master`;
+                                    }
+                                });
+                            };
+                        }
+
+                        grid.appendChild(card);
+                    });
+
+                    section.appendChild(grid);
+                    gamesContainer.appendChild(section);
                 });
             } catch (err) {
-                gamesContainer.innerHTML = `<div class="col-span-full py-12 text-center text-xs text-rose-500">Error: ${err.message}</div>`;
+                gamesContainer.innerHTML = `<div class="py-12 text-center text-xs text-rose-500">Error: ${err.message}</div>`;
             }
         }
 

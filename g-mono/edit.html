@@ -78,12 +78,23 @@
                     <span class="material-icons text-slate-400 dark:text-slate-600">fingerprint</span>
                 </div>
 
+                <!-- Tracker Tag (Can only be removed, never added manually) -->
+                <div id="trackerTagPanel" class="hidden p-4 rounded-2xl border bg-amber-500/10 border-amber-500/30 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 text-xs text-amber-700 dark:text-amber-300 font-bold">
+                        <span class="material-icons text-base text-amber-500">verified</span>
+                        <span>Tracked with Monopoly Tracker</span>
+                    </div>
+                    <button type="button" id="btnRemoveTrackerTag" class="px-3 py-1.5 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-300 rounded-xl text-xs font-bold transition">
+                        Remove Tag
+                    </button>
+                </div>
+
                 <!-- Validity Alert -->
                 <div id="validityAlert" class="p-4 rounded-2xl border bg-amber-500/10 dark:bg-amber-950/60 border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-3 shadow-sm">
                     <span class="material-icons text-base text-amber-500 shrink-0 mt-0.5">warning</span>
                     <div>
                         <p class="font-bold">More than 2 Registered Members Rule</p>
-                        <p class="text-[11px] text-amber-700/80 dark:text-amber-200/80 mt-0.5">Matches must include more than 2 registered members (&gt;2 members) to count toward official monthly leaderboards. Guest player records and 2-player practice games will be archived in game logs only[cite: 1].</p>
+                        <p class="text-[11px] text-amber-700/80 dark:text-amber-200/80 mt-0.5">Matches must include more than 2 registered members (&gt;2 members) to count toward official monthly leaderboards. Guest player records and 2-player practice games will be archived in game logs only.</p>
                     </div>
                 </div>
 
@@ -113,6 +124,8 @@
         const urlParams = new URLSearchParams(window.location.search);
         const gameId = urlParams.get('game');
         let registeredMembersList = [];
+        let hasTrackerTag = false;
+        let removeTrackerTagRequested = false;
 
         const matchDate = document.getElementById('matchDate');
         const locationInput = document.getElementById('location');
@@ -120,6 +133,15 @@
         const playerRowsContainer = document.getElementById('playerRowsContainer');
         const formStatus = document.getElementById('formStatus');
         const submitBtn = document.getElementById('submitBtn');
+        const trackerTagPanel = document.getElementById('trackerTagPanel');
+        const btnRemoveTrackerTag = document.getElementById('btnRemoveTrackerTag');
+
+        if (btnRemoveTrackerTag) {
+            btnRemoveTrackerTag.addEventListener('click', () => {
+                removeTrackerTagRequested = true;
+                trackerTagPanel.classList.add('hidden');
+            });
+        }
 
         async function initPage() {
             if (!gameId) {
@@ -153,6 +175,11 @@
                 locationInput.value = data.location || '';
                 gameIdPreview.textContent = `games/Monopoly/matches/${gameId}`;
                 gameIdPreview.dataset.id = gameId;
+
+                hasTrackerTag = data.trackedByTracker === true;
+                if (hasTrackerTag && trackerTagPanel) {
+                    trackerTagPanel.classList.remove('hidden');
+                }
 
                 const players = data.players || [];
                 if (players.length > 0) {
@@ -355,6 +382,9 @@
                     players: playersData,
                     updatedAt: new Date().toISOString()
                 };
+                if (hasTrackerTag && removeTrackerTagRequested) {
+                    matchData.trackedByTracker = false;
+                }
                 const docRef = doc(db, "games", "Monopoly", "matches", customGameId);
                 await updateDoc(docRef, matchData);
                 showStatus(`Match record ${customGameId} successfully updated! Redirecting...`, "success");

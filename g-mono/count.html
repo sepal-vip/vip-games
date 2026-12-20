@@ -24,6 +24,11 @@
         input[type=number] { -moz-appearance: textfield; appearance: textfield; }
         .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.2); border-radius: 4px; }
+        .view-mode-locked {
+            pointer-events: none;
+            opacity: 0.78;
+            filter: saturate(0.85);
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white transition-colors duration-500 relative overflow-x-hidden">
@@ -51,14 +56,36 @@
 
     <!-- Main Workspace -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8 space-y-6 relative z-10">
+
+        <!-- VIEWING MODE BANNER (SHOWN WHEN OPENED VIA LINK) -->
+        <div id="viewModeBanner" class="hidden glass-panel rounded-2xl p-4 border border-sky-500/40 bg-sky-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-lg">
+            <div class="flex items-center gap-2.5">
+                <span class="material-icons text-sky-400 text-xl">visibility</span>
+                <div>
+                    <p class="text-xs font-black uppercase tracking-wider text-sky-300">Viewing Mode (Read-Only)</p>
+                    <p id="viewModeSubtext" class="text-[11px] text-slate-300">Opened from a shared link. Click Edit to make changes.</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <a id="viewLinkedMatchBtn" href="#" class="hidden px-4 py-2 bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-md">
+                    <span class="material-icons text-sm">emoji_events</span> View Match
+                </a>
+                <button id="enableEditModeBtn" type="button" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs transition flex items-center gap-1.5 shadow-md">
+                    <span class="material-icons text-sm">edit</span> Edit Scorecard
+                </button>
+            </div>
+        </div>
         
         <!-- TARGETED SNAPSHOT SCORECARD -->
         <div id="finalScoreCard" class="glass-panel rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 ring-1 ring-emerald-500/20">
             <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-5">
                 <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                         <span id="scorecardOwnerBadge" class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Total Player Net Worth</span>
+                        <span id="trackedByTrackerBadge" class="hidden text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                            <span class="material-icons text-[10px]">verified</span> Tracked with Monopoly Tracker
+                        </span>
                     </div>
                     <h1 id="grandTotalDisplay" class="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight mt-1 font-mono">0</h1>
                 </div>
@@ -82,7 +109,7 @@
                 <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-1 shadow-sm">
                     <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Liquid Cash</span>
                     <p id="statCashTotal" class="text-xl font-black text-amber-500 font-mono">0</p>
-                    <span class="text-[10px] text-slate-400 font-medium block">Cash in Hand</span>
+                    <span id="statCashCount" class="text-[10px] text-slate-400 font-medium block">Cash in Hand</span>
                 </div>
                 <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 text-center space-y-1 shadow-sm">
                     <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Net Loans/Debt</span>
@@ -92,137 +119,156 @@
             </div>
         </div>
 
-        <!-- Section 1: City Color Sets & Buildings -->
-        <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 1. City Color Sets &amp; Buildings
-                </h2>
-                <span class="text-[9px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-500/30">Indian Edition</span>
-            </div>
-            <div id="colorSetsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
-            
-            <!-- Slide-Down Drawer for Active Set -->
-            <div id="propsDrawer" class="bg-white/50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 hidden shadow-2xl">
-                <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                        <span id="drawerTitle" class="text-sm font-black text-slate-900 dark:text-white block"></span>
-                        <span id="drawerHouseCost" class="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold"></span>
+        <!-- EDITABLE SECTIONS WRAPPER (LOCKED IN VIEW MODE) -->
+        <div id="editableWorkspace" class="space-y-6 transition-all duration-300">
+            <!-- Section 1: City Color Sets & Buildings -->
+            <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
+                    <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 1. City Color Sets &amp; Buildings
+                    </h2>
+                    <span class="text-[9px] text-emerald-700 dark:text-emerald-300 font-bold bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-500/30">Indian Edition</span>
+                </div>
+                <div id="colorSetsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+                
+                <!-- Slide-Down Drawer for Active Set -->
+                <div id="propsDrawer" class="bg-white/50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 space-y-4 hidden shadow-2xl">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                        <div>
+                            <span id="drawerTitle" class="text-sm font-black text-slate-900 dark:text-white block"></span>
+                            <span id="drawerHouseCost" class="text-[10px] text-slate-500 dark:text-slate-400 font-mono font-bold"></span>
+                        </div>
+                        <button type="button" onclick="document.getElementById('propsDrawer').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
+                            <span class="material-icons text-base">close</span>
+                        </button>
                     </div>
-                    <button type="button" onclick="document.getElementById('propsDrawer').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 dark:hover:text-white transition">
-                        <span class="material-icons text-base">close</span>
-                    </button>
+                    <div id="drawerProperties" class="space-y-3"></div>
                 </div>
-                <div id="drawerProperties" class="space-y-3"></div>
             </div>
-        </div>
 
-        <!-- Section 2: Utilities & Stations -->
-        <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
-            <div class="border-b border-slate-200 dark:border-slate-800/80 pb-3">
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 2. Utilities &amp; Stations
+            <!-- Section 2: Utilities & Stations -->
+            <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
+                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2 border-b border-slate-200 dark:border-slate-800/80 pb-3">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> 2. Utilities &amp; Stations
                 </h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Utilities</span>
+                        <div id="utilitiesContainer" class="space-y-2"></div>
+                    </div>
+                    <div class="space-y-2">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Stations</span>
+                        <div id="stationsContainer" class="space-y-2"></div>
+                    </div>
+                </div>
             </div>
+
+            <!-- Section 3: Liquid Cash -->
+            <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800/80 pb-3">
+                    <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 3. Liquid Cash
+                    </h2>
+                    <div class="flex rounded-xl bg-white/40 dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-800 text-[11px]">
+                        <button type="button" id="cashModeDirect" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 transition">Direct Total</button>
+                        <button type="button" id="cashModeCount" class="px-3 py-1 rounded-lg font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Count Notes</button>
+                    </div>
+                </div>
+                <div id="cashDirectSection">
+                    <input type="number" id="directCashInput" placeholder="Enter total cash in hand" value="0" class="w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm font-mono font-bold text-amber-500 focus:outline-none focus:border-amber-500 shadow-inner">
+                </div>
+                <div id="cashCountSection" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$500 Notes</label>
+                        <input type="number" data-note="500" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$100 Notes</label>
+                        <input type="number" data-note="100" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$50 Notes</label>
+                        <input type="number" data-note="50" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$20 Notes</label>
+                        <input type="number" data-note="20" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$10 Notes</label>
+                        <input type="number" data-note="10" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$5 Notes</label>
+                        <input type="number" data-note="5" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-400 uppercase">$1 Notes</label>
+                        <input type="number" data-note="1" value="0" class="cash-note-input w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-mono font-bold text-white shadow-inner">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 4: Debts & Loans -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
-                    <span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">Utilities (150 each)</span>
-                    <div id="utilitiesContainer" class="space-y-2"></div>
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
-                    <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Stations (200 each)</span>
-                    <div id="stationsContainer" class="space-y-2"></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Section 3: Owned Assets Breakdown -->
-        <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl">
-            <div class="border-b border-slate-200 dark:border-slate-800/80 pb-3">
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 3. Owned Assets Breakdown
-                </h2>
-            </div>
-            <div id="ownedItemsList" class="space-y-2 max-h-52 overflow-y-auto pr-1 text-xs custom-scroll">
-                <p class="text-slate-500 text-center py-6">No properties, stations, or utilities selected yet.</p>
-            </div>
-        </div>
-
-        <!-- Section 4: Cash in Hand -->
-        <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
-            <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 4. Liquid Cash
-                </h2>
-                <div class="flex bg-white/50 dark:bg-slate-950/70 p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
-                    <button id="cashModeDirect" type="button" class="px-3 py-1 rounded-lg font-bold bg-amber-500 text-slate-950 transition">Direct Value</button>
-                    <button id="cashModeCount" type="button" class="px-3 py-1 rounded-lg font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">Count Notes</button>
-                </div>
-            </div>
-            <div id="cashDirectSection">
-                <input type="number" id="directCashInput" placeholder="Enter Total Cash Value" class="w-full bg-white/50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none shadow-inner" value="0">
-            </div>
-            <div id="cashCountSection" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">1</span>
-                    <input type="number" data-note="1" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">5</span>
-                    <input type="number" data-note="5" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">10</span>
-                    <input type="number" data-note="10" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">20</span>
-                    <input type="number" data-note="20" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">50</span>
-                    <input type="number" data-note="50" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">100</span>
-                    <input type="number" data-note="100" class="cash-note-input w-12 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-2.5 rounded-xl flex items-center justify-between sm:col-span-2 shadow-sm">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 font-mono">500</span>
-                    <input type="number" data-note="500" class="cash-note-input w-16 bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center rounded-lg py-1 text-xs font-bold text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none" value="0">
-                </div>
-            </div>
-        </div>
-
-        <!-- Section 5: Debts & Loans -->
-        <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
-            <div class="border-b border-slate-200 dark:border-slate-800/80 pb-3">
-                <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> 5. Loans &amp; Debts
-                </h2>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <span class="material-icons text-sm">remove_circle</span> Debts Owed (-)
-                        </h3>
+                <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-rose-500">4. Debts Owed (-)</h3>
                         <span id="debtTotalLabel" class="text-xs font-mono font-bold text-rose-500">0</span>
                     </div>
                     <div id="debtInputsContainer" class="space-y-2">
                         <input type="number" placeholder="Debt 1" class="debt-box w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 focus:border-rose-500 focus:outline-none shadow-inner">
                     </div>
                 </div>
-                <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <span class="material-icons text-sm">add_circle</span> Loaned Out (+)
-                        </h3>
-                        <span id="loanTotalLabel" class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">0</span>
+                <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-emerald-500">5. Loaned Out (+)</h3>
+                        <span id="loanTotalLabel" class="text-xs font-mono font-bold text-emerald-500">0</span>
                     </div>
                     <div id="loanInputsContainer" class="space-y-2">
                         <input type="number" placeholder="Loaned 1" class="loan-box w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-300 focus:border-emerald-500 focus:outline-none shadow-inner">
                     </div>
+                </div>
+            </div>
+
+            <!-- Owned Items Live List -->
+            <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl">
+                <h3 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white border-b border-slate-200 dark:border-slate-800/80 pb-2.5">Owned Assets Breakdown</h3>
+                <div id="ownedItemsList" class="space-y-2 text-xs max-h-60 overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+        </div>
+
+        <!-- READ-ONLY SUMMARY (SHOWN ONLY IN VIEW MODE) -->
+        <div id="viewModeSummary" class="hidden space-y-6">
+            <div class="glass-panel rounded-3xl p-6 space-y-4 shadow-xl">
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-3">
+                    <h2 class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Owned Properties by Color
+                    </h2>
+                    <span id="vmPropBadge" class="text-[10px] font-mono font-bold text-emerald-500">0 Total</span>
+                </div>
+                <div id="vmPropertiesByColor" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl border border-rose-500/20">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                            <span class="material-icons text-sm">remove_circle</span> Debts Owed (-)
+                        </h3>
+                        <span id="vmDebtTotal" class="text-xs font-mono font-black text-rose-500">0</span>
+                    </div>
+                    <div id="vmDebtList" class="space-y-1.5 text-xs font-mono"></div>
+                </div>
+
+                <div class="glass-panel rounded-3xl p-6 space-y-3 shadow-xl border border-emerald-500/20">
+                    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800/80 pb-2.5">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                            <span class="material-icons text-sm">add_circle</span> Loaned Out (+)
+                        </h3>
+                        <span id="vmLoanTotal" class="text-xs font-mono font-black text-emerald-500">0</span>
+                    </div>
+                    <div id="vmLoanList" class="space-y-1.5 text-xs font-mono"></div>
                 </div>
             </div>
         </div>
@@ -255,7 +301,7 @@
                 </button>
             </div>
 
-            <!-- TOP SUGGESTION BANNER: Latest Claimed Game ID -->
+            <!-- TOP SUGGESTION BANNER -->
             <div id="activeClaimedBanner" class="hidden p-3.5 rounded-2xl bg-purple-500/10 border border-purple-500/30 space-y-2">
                 <div class="flex items-center justify-between">
                     <span class="text-[10px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-300 flex items-center gap-1">
@@ -298,7 +344,7 @@
                 </div>
             </div>
 
-            <!-- RECORD CONNECTION SECTION (2 WAYS) -->
+            <!-- RECORD CONNECTION SECTION -->
             <div class="bg-white/40 dark:bg-slate-950/70 p-4 rounded-2xl border border-purple-500/30 space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-[11px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400 flex items-center gap-1">
@@ -309,7 +355,6 @@
                     </a>
                 </div>
 
-                <!-- 1. Add Count to Existing Game -->
                 <div class="space-y-1.5">
                     <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">1. Add Count to Existing Game ID</label>
                     <div class="flex gap-2">
@@ -323,7 +368,6 @@
                     </button>
                 </div>
 
-                <!-- 2. Claim New Game ID (Without Recording Completed Match) -->
                 <div class="pt-2 border-t border-slate-200 dark:border-slate-800/80 space-y-1.5">
                     <label class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">2. Claim New Game ID (Staging Only)</label>
                     <button type="button" id="claimNewGameBtn" class="w-full py-2.5 bg-indigo-600/90 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs transition flex items-center justify-center gap-1.5 shadow-md shadow-indigo-600/20">
@@ -500,10 +544,177 @@
 
         let activeSet = null;
         let cashMode = 'direct';
+        let isTrackedByTracker = false;
+        let isViewMode = false;
         let registeredMembers = [];
         let activeClaimedGames = [];
         let nextUnclaimedId = "";
         let selectedGameIdForShare = "";
+
+        const viewModeBanner = document.getElementById('viewModeBanner');
+        const viewModeSubtext = document.getElementById('viewModeSubtext');
+        const editableWorkspace = document.getElementById('editableWorkspace');
+        const viewModeSummary = document.getElementById('viewModeSummary');
+        const resetAllBtn = document.getElementById('resetAllBtn');
+        const trackedByTrackerBadge = document.getElementById('trackedByTrackerBadge');
+
+        function setViewMode(enabled) {
+            isViewMode = enabled;
+            if (enabled) {
+                viewModeBanner.classList.remove('hidden');
+                editableWorkspace.classList.add('hidden');
+                if (viewModeSummary) viewModeSummary.classList.remove('hidden');
+                resetAllBtn.classList.add('hidden');
+                if (isTrackedByTracker) {
+                    viewModeSubtext.textContent = "Opened from a Monopoly Tracker link. Editing will remove the Tracker Tag.";
+                } else {
+                    viewModeSubtext.textContent = "Opened from a shared link. Click Edit Scorecard to make changes.";
+                }
+                renderViewModeSummary();
+            } else {
+                viewModeBanner.classList.add('hidden');
+                editableWorkspace.classList.remove('hidden');
+                if (viewModeSummary) viewModeSummary.classList.add('hidden');
+                resetAllBtn.classList.remove('hidden');
+            }
+        }
+
+        function renderViewModeSummary() {
+            const container = document.getElementById('vmPropertiesByColor');
+            if (!container) return;
+
+            let html = '';
+            let totalAssets = 0;
+
+            // City Color Sets
+            indianMonopolyData.forEach(set => {
+                const owned = set.properties.filter(p => p.owned);
+                if (owned.length === 0) return;
+                totalAssets += owned.length;
+                html += `
+                    <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800/70 pb-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full ${set.badge}"></span>
+                                <span class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">${set.name}</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-400">${owned.length}/${set.properties.length}</span>
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            ${owned.map(p => {
+                                const val = getPropTotal(p, set.houseCost);
+                                const struct = p.houses === 5 ? 'Hotel' : p.houses === 2.5 ? 'Motel' : p.houses > 0 ? `${p.houses}H` : 'Base';
+                                return `
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-bold text-slate-800 dark:text-slate-100">${p.name} <span class="text-[10px] font-normal text-slate-400">(${struct})</span></span>
+                                        <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${val.toLocaleString()}</span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Utilities
+            const ownedUtils = utilitiesData.filter(u => u.owned);
+            if (ownedUtils.length > 0) {
+                totalAssets += ownedUtils.length;
+                html += `
+                    <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800/70 pb-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                                <span class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">Utilities</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-400">${ownedUtils.length}/${utilitiesData.length}</span>
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            ${ownedUtils.map(u => `
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-800 dark:text-slate-100">${u.name}</span>
+                                    <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${u.base.toLocaleString()}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Stations
+            const ownedStations = stationsData.filter(s => s.owned);
+            if (ownedStations.length > 0) {
+                totalAssets += ownedStations.length;
+                html += `
+                    <div class="bg-white/40 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-2 shadow-sm">
+                        <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-800/70 pb-1.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-3 h-3 rounded-full bg-slate-400"></span>
+                                <span class="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-white">Stations</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-slate-400">${ownedStations.length}/${stationsData.length}</span>
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            ${ownedStations.map(s => `
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-slate-800 dark:text-slate-100">${s.name}</span>
+                                    <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400">${s.base.toLocaleString()}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            document.getElementById('vmPropBadge').textContent = `${totalAssets} Total`;
+            container.innerHTML = html || `<p class="col-span-full text-xs text-slate-500 text-center py-6">No properties, stations, or utilities owned.</p>`;
+
+            // Fixed-text Debts Owed
+            const debtVals = [];
+            let debtSum = 0;
+            document.querySelectorAll('.debt-box').forEach(b => {
+                const v = parseFloat(b.value) || 0;
+                if (v > 0) { debtVals.push(v); debtSum += v; }
+            });
+            document.getElementById('vmDebtTotal').textContent = debtSum > 0 ? `-${debtSum.toLocaleString()}` : '0';
+            document.getElementById('vmDebtList').innerHTML = debtVals.length > 0
+                ? debtVals.map((v, i) => `
+                    <div class="flex items-center justify-between py-1.5 border-b border-slate-200/50 dark:border-slate-800/50 last:border-0">
+                        <span class="text-slate-500 dark:text-slate-400 font-sans font-semibold">Debt #${i + 1}</span>
+                        <span class="text-rose-500 font-bold">-${v.toLocaleString()}</span>
+                    </div>
+                `).join('')
+                : `<p class="text-slate-500 font-sans text-center py-2">No debts owed.</p>`;
+
+            // Fixed-text Loaned Out
+            const loanVals = [];
+            let loanSum = 0;
+            document.querySelectorAll('.loan-box').forEach(b => {
+                const v = parseFloat(b.value) || 0;
+                if (v > 0) { loanVals.push(v); loanSum += v; }
+            });
+            document.getElementById('vmLoanTotal').textContent = loanSum > 0 ? `+${loanSum.toLocaleString()}` : '0';
+            document.getElementById('vmLoanList').innerHTML = loanVals.length > 0
+                ? loanVals.map((v, i) => `
+                    <div class="flex items-center justify-between py-1.5 border-b border-slate-200/50 dark:border-slate-800/50 last:border-0">
+                        <span class="text-slate-500 dark:text-slate-400 font-sans font-semibold">Loaned #${i + 1}</span>
+                        <span class="text-emerald-500 font-bold">+${v.toLocaleString()}</span>
+                    </div>
+                `).join('')
+                : `<p class="text-slate-500 font-sans text-center py-2">No loans given out.</p>`;
+        }
+
+        document.getElementById('enableEditModeBtn').addEventListener('click', () => {
+            setViewMode(false);
+            if (isTrackedByTracker) {
+                isTrackedByTracker = false;
+                trackedByTrackerBadge.classList.add('hidden');
+                const cleanParams = new URLSearchParams(window.location.search);
+                cleanParams.delete('tracked');
+                const qs = cleanParams.toString();
+                window.history.replaceState({}, '', qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+            }
+        });
 
         // Render Color Sets Grid
         const setsGrid = document.getElementById('colorSetsGrid');
@@ -949,7 +1160,6 @@
             };
         }
 
-        // 1. Add Count to Existing Game
         document.getElementById('pushToExistingGameBtn').addEventListener('click', async () => {
             const targetId = document.getElementById('manualGameIdInput').value.trim() || document.getElementById('existingClaimedSelect').value;
             if (!targetId) {
@@ -997,7 +1207,6 @@
             }
         });
 
-        // 2. Claim New Game ID (Staging Only)
         document.getElementById('claimNewGameBtn').addEventListener('click', async () => {
             await loadFirebaseShareContext();
             const claimId = nextUnclaimedId;
@@ -1028,7 +1237,6 @@
             }
         });
 
-        // Share UI Event Listeners
         document.getElementById('shareMemberSelect').addEventListener('change', (e) => {
             if (e.target.value) {
                 document.getElementById('sharePlayerNameInput').value = e.target.value;
@@ -1110,6 +1318,7 @@
             const manualId = document.getElementById('manualGameIdInput').value.trim();
             const targetId = manualId || selectedGameIdForShare || nextUnclaimedId;
             if (targetId) params.set('gameId', targetId);
+            if (isTrackedByTracker) params.set('tracked', '1');
 
             const qs = params.toString();
             return qs ? `${baseUrl}?${qs}` : baseUrl;
@@ -1119,6 +1328,14 @@
             const params = new URLSearchParams(window.location.search);
             if (!params.toString()) return;
 
+            if (params.get('tracked') === '1') {
+                isTrackedByTracker = true;
+                trackedByTrackerBadge.classList.remove('hidden');
+            }
+
+            // Open in Viewing Mode whenever loaded via link
+            setViewMode(true);
+
             if (params.has('player')) {
                 document.getElementById('sharePlayerNameInput').value = params.get('player');
             }
@@ -1126,6 +1343,13 @@
                 const gId = params.get('gameId');
                 selectedGameIdForShare = gId;
                 document.getElementById('manualGameIdInput').value = gId;
+            }
+
+            const linkedGameId = params.get('back-view') || params.get('gameId');
+            const viewLinkedMatchBtn = document.getElementById('viewLinkedMatchBtn');
+            if (linkedGameId && viewLinkedMatchBtn) {
+                viewLinkedMatchBtn.href = `view.html?game=${encodeURIComponent(linkedGameId)}`;
+                viewLinkedMatchBtn.classList.remove('hidden');
             }
 
             if (params.has('props')) {
@@ -1215,6 +1439,8 @@
             document.getElementById('debtInputsContainer').innerHTML = `<input type="number" placeholder="Debt 1" class="debt-box w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-300 focus:border-rose-500 focus:outline-none shadow-inner">`;
             document.getElementById('loanInputsContainer').innerHTML = `<input type="number" placeholder="Loaned 1" class="loan-box w-full bg-white/60 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 text-xs font-bold text-emerald-600 dark:text-emerald-300 focus:border-emerald-500 focus:outline-none shadow-inner">`;
             if (activeSet) openSetDrawer(activeSet.id);
+            isTrackedByTracker = false;
+            trackedByTrackerBadge.classList.add('hidden');
             window.history.replaceState({}, '', window.location.pathname);
             calculateAll();
         });
@@ -1347,6 +1573,7 @@
 
         loadStateFromUrl();
         calculateAll();
+        if (isViewMode) renderViewModeSummary();
         loadFirebaseShareContext();
     </script>
     

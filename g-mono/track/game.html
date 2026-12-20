@@ -2936,6 +2936,7 @@
             if (totalDebt > 0) params.set('debts', totalDebt);
             if (playerName) params.set('player', playerName);
             if (matchDocId) params.set('gameId', matchDocId);
+            params.set('tracked', '1');
             return `${base}?${params.toString()}`;
         }
 
@@ -3028,6 +3029,7 @@
                 date: isoDate,
                 location: document.getElementById('endGameVenueInput').value.trim() || "Living Room",
                 status: "completed",
+                trackedByTracker: true,
                 players: playersArray,
                 createdAt: new Date().toISOString()
             });
