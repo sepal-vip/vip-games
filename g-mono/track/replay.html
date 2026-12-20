@@ -19,6 +19,9 @@
         code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
         .custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
         .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 4px; }
+        .canvas-glow {
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.12), inset 0 0 30px rgba(15, 23, 42, 0.8);
+        }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden selection:bg-amber-500 selection:text-slate-950">
@@ -51,19 +54,19 @@
 
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-3 gap-6 relative z-10">
         <div class="lg:col-span-2 space-y-4">
-            <div class="glass-panel rounded-3xl p-4 shadow-2xl border border-slate-800 flex flex-col items-center justify-center">
-                <canvas id="replayCanvas" width="700" height="700" class="w-full max-w-[650px] aspect-square rounded-2xl bg-slate-900 border border-slate-800 shadow-inner"></canvas>
+            <div class="glass-panel rounded-3xl p-4 shadow-2xl border border-slate-800/80 flex flex-col items-center justify-center">
+                <canvas id="replayCanvas" width="760" height="760" class="w-full max-w-[660px] aspect-square rounded-2xl bg-slate-950 border border-amber-500/20 canvas-glow"></canvas>
             </div>
 
             <div class="glass-panel rounded-2xl p-4 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xl">
                 <div class="flex items-center gap-2">
-                    <button type="button" id="btnPlayPause" class="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center transition shadow-md">
+                    <button type="button" id="btnPlayPause" class="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center justify-center transition shadow-md shadow-amber-500/20 active:scale-95">
                         <span class="material-icons text-lg" id="playIcon">play_arrow</span>
                     </button>
-                    <button type="button" id="btnStepPrev" class="p-2 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 transition" title="Previous Move">
+                    <button type="button" id="btnStepPrev" class="p-2 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 transition active:scale-95" title="Previous Move">
                         <span class="material-icons text-sm">skip_previous</span>
                     </button>
-                    <button type="button" id="btnStepNext" class="p-2 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 transition" title="Next Move">
+                    <button type="button" id="btnStepNext" class="p-2 rounded-xl border border-slate-800 hover:bg-slate-800 text-slate-300 transition active:scale-95" title="Next Move">
                         <span class="material-icons text-sm">skip_next</span>
                     </button>
                     <div class="font-mono text-xs text-slate-400 pl-2">
@@ -77,6 +80,7 @@
 
                 <div class="flex items-center gap-2">
                     <select id="playbackSpeedSelect" class="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-2 py-1.5 text-xs font-mono font-bold focus:outline-none">
+                        <option value="0.75">0.75x</option>
                         <option value="1">1.0x</option>
                         <option value="1.5" selected>1.5x</option>
                         <option value="2">2.0x</option>
@@ -90,24 +94,27 @@
         </div>
 
         <div class="space-y-4">
-            <div class="glass-panel rounded-3xl p-5 border border-slate-800 space-y-2">
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Current Action</span>
+            <div class="glass-panel rounded-3xl p-5 border border-amber-500/20 space-y-2 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Action</span>
+                    <span id="eventBadge" class="text-[9px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">READY</span>
+                </div>
                 <p id="currentEventText" class="text-sm font-bold text-amber-400 font-mono break-words leading-snug">
                     Press Play or Step Forward to start replay.
                 </p>
             </div>
 
-            <div class="glass-panel rounded-3xl p-5 border border-slate-800 space-y-3">
+            <div class="glass-panel rounded-3xl p-5 border border-slate-800 space-y-3 shadow-xl">
                 <div class="flex justify-between items-center border-b border-slate-800 pb-2">
                     <span class="text-xs font-black uppercase tracking-wider text-slate-200">Replay Standings</span>
-                    <span class="text-[10px] font-mono text-emerald-400">Cash</span>
+                    <span class="text-[10px] font-mono text-emerald-400">Cash / Props</span>
                 </div>
-                <div id="standingsContainer" class="space-y-2 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+                <div id="standingsContainer" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1"></div>
             </div>
 
-            <div class="glass-panel rounded-3xl p-5 border border-slate-800 space-y-3">
+            <div class="glass-panel rounded-3xl p-5 border border-slate-800 space-y-3 shadow-xl">
                 <span class="text-xs font-black uppercase tracking-wider text-slate-200 block border-b border-slate-800 pb-2">Full Match Ledger</span>
-                <div id="fullLogContainer" class="space-y-1.5 max-h-52 overflow-y-auto custom-scroll font-mono text-[10px] text-slate-400"></div>
+                <div id="fullLogContainer" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll font-mono text-[10px] text-slate-400 pr-1"></div>
             </div>
         </div>
     </main>
@@ -159,17 +166,17 @@
         ];
 
         const COLOR_MAP = {
-            "Brown": "#8B4513", "Light Blue": "#38bdf8", "Pink": "#ec4899",
+            "Brown": "#a16207", "Light Blue": "#38bdf8", "Pink": "#ec4899",
             "Orange": "#f97316", "Red": "#ef4444", "Yellow": "#eab308",
-            "Green": "#22c55e", "Dark Blue": "#2563eb", "Station": "#64748b",
-            "Utility": "#a855f7", "Special": "#f59e0b", "Corner": "#1e293b", "Tax": "#64748b"
+            "Green": "#22c55e", "Dark Blue": "#3b82f6", "Station": "#94a3b8",
+            "Utility": "#c084fc", "Special": "#f59e0b", "Corner": "#334155", "Tax": "#64748b"
         };
 
         const PLAYER_COLORS = ["#f59e0b", "#38bdf8", "#10b981", "#ec4899", "#a855f7", "#ef4444"];
 
         const urlParams = new URLSearchParams(window.location.search);
         const matchId = (urlParams.get('match') || urlParams.get('code') || '').toUpperCase();
-        document.getElementById('displayMatchId').textContent = matchId || "Demo Room";
+        document.getElementById('displayMatchId').textContent = matchId || "DEMO";
 
         let matchHistory = [];
         let simulationStates = [];
@@ -179,23 +186,41 @@
         let mediaRecorder = null;
         let recordedChunks = [];
 
+        // Smooth animation state
+        const animPlayers = {};     // { name: { x, y, tilePos, pathQueue: [], stepT, startX, startY, hop, scale, trail: [], cashDisplay } }
+        let particles = [];         // Burst particles for buy/rent/upgrade
+        let floatingTexts = [];     // Floating +$ / -$ indicators
+        let activeHighlight = null; // { tileIndex, color, alpha }
+        let mapTint = null;         // { color, alpha } — whole map color-set highlight
+        let bigTransfer = null;     // { from, to, amount, fromColor, toColor, progress, coins: [] }
+        let pendingEffects = null;  // Deferred FX played right after token hopping ends
+        let centerBanner = { title: "MONOPOLY REPLAY", sub: "Press Play to Begin", color: "#f59e0b", alpha: 1 };
+        let pulseTime = 0;
+        let screenShake = 0;
+
         const canvas = document.getElementById('replayCanvas');
         const ctx = canvas.getContext('2d');
         const replayProgress = document.getElementById('replayProgress');
         const currentTurnIndex = document.getElementById('currentTurnIndex');
         const totalTurnCount = document.getElementById('totalTurnCount');
         const currentEventText = document.getElementById('currentEventText');
+        const eventBadge = document.getElementById('eventBadge');
         const btnPlayPause = document.getElementById('btnPlayPause');
         const playIcon = document.getElementById('playIcon');
         const playbackSpeedSelect = document.getElementById('playbackSpeedSelect');
 
         async function loadMatchData() {
-            let snap = await getDoc(doc(db, "games", "Monopoly", "archived_rooms", matchId));
-            if (!snap.exists()) snap = await getDoc(doc(db, "games", "Monopoly", "saved_games", matchId));
-            if (!snap.exists()) snap = await getDoc(doc(db, "games", "Monopoly", "rooms", matchId));
+            let data = null;
+            if (matchId) {
+                try {
+                    let snap = await getDoc(doc(db, "games", "Monopoly", "archived_rooms", matchId));
+                    if (!snap.exists()) snap = await getDoc(doc(db, "games", "Monopoly", "saved_games", matchId));
+                    if (!snap.exists()) snap = await getDoc(doc(db, "games", "Monopoly", "rooms", matchId));
+                    data = snap.exists() ? snap.data() : null;
+                } catch (_) {}
+            }
 
-            const data = snap.exists() ? snap.data() : null;
-            const playersObj = data?.players || { "Mitansh": { cash: 1500 }, "Dhyana": { cash: 1500 } };
+            const playersObj = data?.players || { "Mitansh": { cash: 1500 }, "Dhyana": { cash: 1500 }, "Rahul": { cash: 1500 } };
             const rawLogs = data?.logs || [];
 
             matchHistory = [...rawLogs].reverse();
@@ -205,8 +230,11 @@
                     { time: "00:02", text: "Mitansh paid $120 to buy Vadodara" },
                     { time: "00:03", text: "Dhyana rolled 3+3 -> moved to Panaji" },
                     { time: "00:04", text: "Dhyana paid $100 to buy Panaji" },
-                    { time: "00:05", text: "Mitansh upgraded Vadodara to Hotel for $250" },
-                    { time: "00:06", text: "Dhyana paid $600 rent to Mitansh for Vadodara" }
+                    { time: "00:05", text: "Rahul rolled 5+6 -> moved to Ludhiana" },
+                    { time: "00:06", text: "Rahul paid $140 to buy Ludhiana" },
+                    { time: "00:07", text: "Mitansh upgraded Vadodara to Hotel for $250" },
+                    { time: "00:08", text: "Dhyana paid $600 rent to Mitansh for Vadodara" },
+                    { time: "00:09", text: "Rahul collected $200" }
                 ];
             }
 
@@ -214,7 +242,10 @@
             compileStateSnapshots(playersObj);
             totalTurnCount.textContent = simulationStates.length - 1;
             replayProgress.max = simulationStates.length - 1;
-            renderFrame(0);
+
+            initAnimPlayers(simulationStates[0]);
+            applyStep(0, false);
+            requestAnimationFrame(animationLoop);
         }
 
         function resolvePlayerKey(rawName, players) {
@@ -238,14 +269,19 @@
             const state = {
                 players: {},
                 properties: {},
-                lastLog: "Game Initialized"
+                lastLog: "Game Initialized",
+                eventType: "READY",
+                focusTile: 0,
+                actor: null,
+                deltaTexts: [],
+                transferInfo: null
             };
 
             Object.keys(initialPlayers).forEach((p, idx) => {
                 state.players[p] = {
                     cash: initialPlayers[p]?.cash !== undefined ? Number(initialPlayers[p].cash) : 1500,
                     loans: Number(initialPlayers[p]?.loans || 0),
-                    position: Number(initialPlayers[p]?.position || 0),
+                    position: 0, // Always start replay at GO (tile 0)
                     color: PLAYER_COLORS[idx % PLAYER_COLORS.length]
                 };
             });
@@ -255,19 +291,30 @@
             matchHistory.forEach(log => {
                 const raw = (log.text || '').replace(/^\[TTG\]\s*/i, '').trim();
                 state.lastLog = raw;
+                state.eventType = "TURN";
+                state.focusTile = -1;
+                state.actor = null;
+                state.deltaTexts = [];
+                state.transferInfo = null;
 
                 const moveMatch = raw.match(/^(\S+)\s+rolled\s+(\d+)\+(\d+).*?->\s*moved to\s+(.+)$/i);
                 if (moveMatch) {
                     const actor = resolvePlayerKey(moveMatch[1], state.players);
                     const d1 = parseInt(moveMatch[2], 10);
                     const d2 = parseInt(moveMatch[3], 10);
-                    const dest = moveMatch[4].trim();
+                    const dest = moveMatch[4].replace(/\s*\(.*?\)\s*$/, '').trim();
                     if (actor && state.players[actor]) {
                         const resolvedIdx = resolveTileIndex(dest);
                         const prevPos = state.players[actor].position || 0;
                         const nextPos = resolvedIdx !== -1 ? resolvedIdx : (prevPos + d1 + d2) % 40;
-                        if (nextPos < prevPos) state.players[actor].cash += 200;
+                        if (nextPos < prevPos) {
+                            state.players[actor].cash += 200;
+                            state.deltaTexts.push({ player: actor, text: "+$200 GO", color: "#10b981" });
+                        }
                         state.players[actor].position = nextPos;
+                        state.focusTile = nextPos;
+                        state.actor = actor;
+                        state.eventType = `ROLL ${d1}+${d2}`;
                     }
                 }
 
@@ -276,15 +323,17 @@
                     raw.match(/^(\S+)\s+bought\s+(.+?)\s+for\s+\$([\d.]+)(?:\s*\(|$)/i);
                 if (buyMatch) {
                     let actor, amt, prop;
-                    if (raw.toLowerCase().includes(" to buy ")) {
-                        [, actor, amt, prop] = buyMatch;
-                    } else {
-                        [, actor, prop, amt] = buyMatch;
-                    }
+                    if (raw.toLowerCase().includes(" to buy ")) [, actor, amt, prop] = buyMatch;
+                    else [, actor, prop, amt] = buyMatch;
                     const pKey = resolvePlayerKey(actor, state.players);
                     if (pKey && state.players[pKey]) {
-                        state.players[pKey].cash -= parseFloat(amt);
+                        const numAmt = parseFloat(amt);
+                        state.players[pKey].cash -= numAmt;
                         state.properties[prop.trim()] = { owner: pKey, level: 0 };
+                        state.focusTile = resolveTileIndex(prop.trim());
+                        state.actor = pKey;
+                        state.eventType = "PURCHASE";
+                        state.deltaTexts.push({ player: pKey, text: `-$${numAmt}`, color: "#38bdf8" });
                     }
                 }
 
@@ -293,87 +342,67 @@
                     const payer = resolvePlayerKey(rentMatch[1], state.players);
                     const amt = parseFloat(rentMatch[2]);
                     const payee = resolvePlayerKey(rentMatch[3], state.players);
-                    if (payer && state.players[payer]) state.players[payer].cash -= amt;
-                    if (payee && state.players[payee]) state.players[payee].cash += amt;
-                }
-
-                const buildMatch = raw.match(/^(\S+)\s+upgraded\s+(.+?)\s+to\s+(?:level\s+)?(Hotel|Motel|[\d.]+(?:\s+Houses?)?)\s+for\s+\$([\d.]+)/i);
-                if (buildMatch) {
-                    const pKey = resolvePlayerKey(buildMatch[1], state.players);
-                    const prop = buildMatch[2].trim();
-                    const lvlStr = buildMatch[3];
-                    const cost = parseFloat(buildMatch[4]);
-                    if (pKey && state.players[pKey]) {
-                        state.players[pKey].cash -= cost;
-                        const lvl = lvlStr.toLowerCase().includes("hotel") ? 5 : lvlStr.toLowerCase().includes("motel") ? 2.5 : parseFloat(lvlStr) || 1;
-                        const existingOwner = state.properties[prop]?.owner || pKey;
-                        state.properties[prop] = { owner: existingOwner, level: lvl };
+                    if (payer && state.players[payer]) {
+                        state.players[payer].cash -= amt;
+                        state.focusTile = state.players[payer].position;
+                        state.actor = payer;
+                        state.deltaTexts.push({ player: payer, text: `-$${amt}`, color: "#ef4444" });
+                    }
+                    if (payee && state.players[payee]) {
+                        state.players[payee].cash += amt;
+                        state.deltaTexts.push({ player: payee, text: `+$${amt}`, color: "#10b981" });
+                    }
+                    state.eventType = "RENT";
+                    if (payer && payee && amt > 200) {
+                        state.transferInfo = { from: payer, to: payee, amount: amt };
                     }
                 }
 
                 const collectMatch = raw.match(/^(\S+)\s+collected\s+\$([\d.]+)/i);
                 if (collectMatch) {
                     const pKey = resolvePlayerKey(collectMatch[1], state.players);
-                    if (pKey && state.players[pKey]) state.players[pKey].cash += parseFloat(collectMatch[2]);
+                    const amt = parseFloat(collectMatch[2]);
+                    if (pKey && state.players[pKey]) {
+                        state.players[pKey].cash += amt;
+                        state.actor = pKey;
+                        state.focusTile = state.players[pKey].position;
+                        state.eventType = "COLLECT";
+                        state.deltaTexts.push({ player: pKey, text: `+$${amt}`, color: "#10b981" });
+                    }
                 }
 
                 const loanMatch = raw.match(/^(\S+)\s+took\s+\$([\d.]+)\s+(?:bank\s+)?loan/i);
                 if (loanMatch) {
                     const pKey = resolvePlayerKey(loanMatch[1], state.players);
+                    const amt = parseFloat(loanMatch[2]);
                     if (pKey && state.players[pKey]) {
-                        const amt = parseFloat(loanMatch[2]);
                         state.players[pKey].cash += amt;
                         state.players[pKey].loans += amt;
+                        state.actor = pKey;
+                        state.eventType = "LOAN";
+                        state.deltaTexts.push({ player: pKey, text: `+$${amt} LOAN`, color: "#f59e0b" });
                     }
                 }
 
-                const repayLoanMatch = raw.match(/^(\S+)\s+repaid\s+\$([\d.]+)\s+(?:bank\s+)?loan/i);
-                if (repayLoanMatch) {
-                    const pKey = resolvePlayerKey(repayLoanMatch[1], state.players);
-                    if (pKey && state.players[pKey]) {
-                        const amt = parseFloat(repayLoanMatch[2]);
-                        state.players[pKey].cash -= amt;
-                        state.players[pKey].loans = Math.max(0, state.players[pKey].loans - amt);
-                    }
-                }
-
-                const pLoanMatch = raw.match(/^(\S+)\s+borrowed\s+\$([\d.]+)\s+from\s+(\S+)/i);
-                if (pLoanMatch) {
-                    const borrower = resolvePlayerKey(pLoanMatch[1], state.players);
-                    const amt = parseFloat(pLoanMatch[2]);
-                    const lender = resolvePlayerKey(pLoanMatch[3], state.players);
-                    if (borrower && state.players[borrower]) {
-                        state.players[borrower].cash += amt;
-                        state.players[borrower].loans += amt;
-                    }
-                    if (lender && state.players[lender]) state.players[lender].cash -= amt;
-                }
-
-                const rPLoanMatch = raw.match(/^(\S+)\s+repaid\s+\$([\d.]+)\s+loan to\s+(\S+)/i);
-                if (rPLoanMatch) {
-                    const borrower = resolvePlayerKey(rPLoanMatch[1], state.players);
-                    const amt = parseFloat(rPLoanMatch[2]);
-                    const lender = resolvePlayerKey(rPLoanMatch[3], state.players);
-                    if (borrower && state.players[borrower]) {
-                        state.players[borrower].cash -= amt;
-                        state.players[borrower].loans = Math.max(0, state.players[borrower].loans - amt);
-                    }
-                    if (lender && state.players[lender]) state.players[lender].cash += amt;
-                }
-
-                const feeMatch = raw.match(/^(\S+)\s+paid\s+\$([\d.]+)\s+(?:fee|tax|fee\/tax)/i);
-                if (feeMatch) {
+                const feeMatch = raw.match(/^(\S+)\s+paid\s+\$([\d.]+)(?:\s+(?:fee|tax|fee\/tax))?$/i);
+                if (feeMatch && !buyMatch && !rentMatch) {
                     const pKey = resolvePlayerKey(feeMatch[1], state.players);
-                    if (pKey && state.players[pKey]) state.players[pKey].cash -= parseFloat(feeMatch[2]);
+                    const amt = parseFloat(feeMatch[2]);
+                    if (pKey && state.players[pKey]) {
+                        state.players[pKey].cash -= amt;
+                        state.actor = pKey;
+                        state.eventType = "FEE";
+                        state.deltaTexts.push({ player: pKey, text: `-$${amt}`, color: "#ef4444" });
+                    }
                 }
 
                 simulationStates.push(JSON.parse(JSON.stringify(state)));
             });
         }
 
-        function getTileCoordinates(index, width = 700, height = 700) {
+        function getTileCoordinates(index, width = canvas.width, height = canvas.height) {
             const edgeTiles = 10;
-            const cornerSize = 85;
+            const cornerSize = 94;
             const regularSize = (width - (cornerSize * 2)) / (edgeTiles - 1);
 
             if (index >= 0 && index <= 10) {
@@ -394,7 +423,96 @@
             }
         }
 
-        function renderFrame(stepIndex) {
+        function getPlayerCenter(tileIdx, pIdx) {
+            const box = getTileCoordinates(tileIdx);
+            const offsetX = (pIdx % 3) * 16 - 16;
+            const offsetY = Math.floor(pIdx / 3) * 16 - 8;
+            return { x: box.x + box.w / 2 + offsetX, y: box.y + box.h / 2 + offsetY };
+        }
+
+        function initAnimPlayers(initialState) {
+            Object.entries(initialState.players).forEach(([name, pData], idx) => {
+                const startTile = 0;
+                const pos = getPlayerCenter(startTile, idx);
+                animPlayers[name] = {
+                    x: pos.x,
+                    y: pos.y,
+                    startX: pos.x,
+                    startY: pos.y,
+                    tilePos: startTile,
+                    pathQueue: [],
+                    stepT: 1,
+                    hop: 0,
+                    scale: 1,
+                    color: pData.color,
+                    trail: [],
+                    cashDisplay: pData.cash
+                };
+            });
+        }
+
+        function spawnBurst(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = 1.5 + Math.random() * 4.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 2.5 + Math.random() * 3.5,
+                    color,
+                    life: 1
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 1, vy: -0.75 });
+        }
+
+        function fireStepEffects(fx) {
+            if (!fx) return;
+            const { state, badgeColor, playerKeys } = fx;
+
+            if (state.focusTile >= 0) {
+                const tileDef = BOARD_TILES[state.focusTile];
+                const tileSetColor = tileDef && COLOR_MAP[tileDef.group] ? COLOR_MAP[tileDef.group] : badgeColor;
+                const box = getTileCoordinates(state.focusTile);
+                activeHighlight = { tileIndex: state.focusTile, color: tileSetColor, alpha: 1 };
+
+                // Whole-map tint with the property's color set
+                if (["PURCHASE", "HOTEL!", "UPGRADE", "RENT"].includes(state.eventType)) {
+                    mapTint = { color: tileSetColor, alpha: 0.34 };
+                }
+                if (["PURCHASE", "RENT", "HOTEL!", "UPGRADE", "COLLECT"].includes(state.eventType)) {
+                    spawnBurst(box.x + box.w / 2, box.y + box.h / 2, tileSetColor, state.eventType === "HOTEL!" ? 32 : 20);
+                    if (state.eventType === "HOTEL!" || state.eventType === "RENT") screenShake = 4.5;
+                }
+            }
+
+            // Trigger dramatic pull-in animation for transactions over $200
+            if (state.transferInfo && state.transferInfo.amount > 200) {
+                const { from, to, amount } = state.transferInfo;
+                bigTransfer = {
+                    from, to, amount,
+                    fromColor: state.players[from]?.color || "#ef4444",
+                    toColor: state.players[to]?.color || "#10b981",
+                    progress: 0,
+                    coins: Array.from({ length: 12 }, (_, i) => ({ t: -i * 0.08 }))
+                };
+                screenShake = 5.5;
+            }
+
+            (state.deltaTexts || []).forEach(dt => {
+                const ap = animPlayers[dt.player];
+                if (ap) {
+                    const pos = getPlayerCenter(state.players[dt.player]?.position || 0, playerKeys.indexOf(dt.player));
+                    spawnFloatingText(pos.x, pos.y - 18, dt.text, dt.color);
+                }
+            });
+        }
+
+        function applyStep(stepIndex, triggerFx = true) {
             const state = simulationStates[stepIndex];
             if (!state) return;
 
@@ -402,94 +520,402 @@
             replayProgress.value = stepIndex;
             currentTurnIndex.textContent = stepIndex;
             currentEventText.textContent = state.lastLog;
+            eventBadge.textContent = state.eventType || "TURN";
 
-            ctx.fillStyle = "#020617";
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            const badgeColor =
+                state.eventType === "PURCHASE" ? "#38bdf8" :
+                state.eventType === "RENT" || state.eventType === "FEE" ? "#ef4444" :
+                state.eventType === "HOTEL!" || state.eventType === "UPGRADE" ? "#f59e0b" :
+                state.eventType === "COLLECT" ? "#10b981" : "#f59e0b";
 
-            ctx.fillStyle = "#0f172a";
-            ctx.fillRect(85, 85, canvas.width - 170, canvas.height - 170);
+            centerBanner = {
+                title: state.eventType || "TURN",
+                sub: state.lastLog.length > 48 ? state.lastLog.slice(0, 46) + "..." : state.lastLog,
+                color: badgeColor,
+                alpha: 1
+            };
 
-            ctx.fillStyle = "#f59e0b";
-            ctx.font = "bold 20px 'Google Sans'";
-            ctx.textAlign = "center";
-            ctx.fillText("MONOPOLY REFEREE REPLAY", canvas.width / 2, canvas.height / 2 - 30);
-
-            ctx.fillStyle = "#94a3b8";
-            ctx.font = "12px 'JetBrains Mono'";
-            ctx.fillText(`MATCH: ${matchId}`, canvas.width / 2, canvas.height / 2 - 5);
-            ctx.fillText(`STEP ${stepIndex} OF ${simulationStates.length - 1}`, canvas.width / 2, canvas.height / 2 + 15);
-
-            BOARD_TILES.forEach((tile) => {
-                const box = getTileCoordinates(tile.index, canvas.width, canvas.height);
-                ctx.fillStyle = "#1e293b";
-                ctx.strokeStyle = "#334155";
-                ctx.lineWidth = 1;
-                ctx.fillRect(box.x, box.y, box.w, box.h);
-                ctx.strokeRect(box.x, box.y, box.w, box.h);
-
-                if (COLOR_MAP[tile.group]) {
-                    ctx.fillStyle = COLOR_MAP[tile.group];
-                    if (tile.index < 10) ctx.fillRect(box.x, box.y, box.w, 14);
-                    else if (tile.index < 20) ctx.fillRect(box.x + box.w - 14, box.y, 14, box.h);
-                    else if (tile.index < 30) ctx.fillRect(box.x, box.y + box.h - 14, box.w, 14);
-                    else ctx.fillRect(box.x, box.y, 14, box.h);
-                }
-
-                ctx.fillStyle = "#f8fafc";
-                ctx.font = "8px 'Google Sans'";
-                ctx.textAlign = "center";
-                ctx.fillText(tile.name.substring(0, 8), box.x + box.w / 2, box.y + box.h / 2);
-
-                const propInfo = state.properties[tile.name];
-                if (propInfo && propInfo.level > 0) {
-                    ctx.fillStyle = propInfo.level === 5 ? "#ef4444" : "#22c55e";
-                    ctx.beginPath();
-                    ctx.arc(box.x + box.w / 2, box.y + box.h / 2 + 14, 5, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = "#ffffff";
-                    ctx.font = "bold 7px sans-serif";
-                    ctx.fillText(propInfo.level === 5 ? "H" : `${propInfo.level}`, box.x + box.w / 2, box.y + box.h / 2 + 16.5);
+            const playerKeys = Object.keys(state.players);
+            let isAnyoneHopping = false;
+            playerKeys.forEach((pName, idx) => {
+                const pData = state.players[pName];
+                const targetTile = pData.position || 0;
+                const target = getPlayerCenter(targetTile, idx);
+                if (!animPlayers[pName]) {
+                    animPlayers[pName] = {
+                        x: target.x, y: target.y, startX: target.x, startY: target.y,
+                        tilePos: targetTile, pathQueue: [], stepT: 1,
+                        hop: 0, scale: 1, color: pData.color, trail: [], cashDisplay: pData.cash
+                    };
+                } else {
+                    const ap = animPlayers[pName];
+                    if (ap.tilePos !== targetTile) {
+                        if (triggerFx) {
+                            ap.pathQueue = [];
+                            let step = ap.tilePos;
+                            let safety = 0;
+                            while (step !== targetTile && safety < 40) {
+                                step = (step + 1) % 40;
+                                ap.pathQueue.push(step);
+                                safety++;
+                            }
+                            ap.startX = ap.x;
+                            ap.startY = ap.y;
+                            ap.stepT = 0;
+                            ap.scale = 1.15;
+                            isAnyoneHopping = true;
+                        } else {
+                            ap.tilePos = targetTile;
+                            ap.pathQueue = [];
+                            ap.stepT = 1;
+                            ap.x = target.x;
+                            ap.y = target.y;
+                        }
+                    }
                 }
             });
 
-            Object.entries(state.players).forEach(([pName, pData], idx) => {
-                const box = getTileCoordinates(pData.position || 0, canvas.width, canvas.height);
-                const offsetX = (idx % 3) * 14 - 14;
-                const offsetY = Math.floor(idx / 3) * 14 - 7;
-
-                ctx.fillStyle = pData.color;
-                ctx.beginPath();
-                ctx.arc(box.x + box.w / 2 + offsetX, box.y + box.h / 2 + offsetY, 7, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.strokeStyle = "#ffffff";
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-
-                ctx.fillStyle = "#ffffff";
-                ctx.font = "bold 7px sans-serif";
-                ctx.textAlign = "center";
-                ctx.fillText(pName.substring(0, 2).toUpperCase(), box.x + box.w / 2 + offsetX, box.y + box.h / 2 + offsetY + 2.5);
-            });
+            if (triggerFx) {
+                const fxPayload = { state, badgeColor, playerKeys };
+                if (isAnyoneHopping) {
+                    // Wait until token finishes hopping to trigger highlights, bursts, & big transfer
+                    pendingEffects = fxPayload;
+                } else {
+                    pendingEffects = null;
+                    fireStepEffects(fxPayload);
+                }
+            } else {
+                pendingEffects = null;
+            }
 
             updateScoreboard(state);
         }
 
+        function animationLoop() {
+            pulseTime += 0.05;
+            const state = simulationStates[currentStepIndex];
+
+            ctx.save();
+            if (screenShake > 0.2) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+                screenShake *= 0.85;
+            }
+
+            // Deep glowing board background
+            const bgGrad = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, 40, canvas.width / 2, canvas.height / 2, canvas.width * 0.65);
+            bgGrad.addColorStop(0, "#0f172a");
+            bgGrad.addColorStop(1, "#020617");
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Inner arena panel
+            ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+            ctx.fillRect(94, 94, canvas.width - 188, canvas.height - 188);
+
+            // Whole-map property color-set spotlight tint
+            if (mapTint && mapTint.alpha > 0.01) {
+                ctx.save();
+                ctx.fillStyle = mapTint.color;
+                ctx.globalAlpha = mapTint.alpha;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
+                mapTint.alpha *= 0.985;
+            }
+
+            // Subtle pulsing inner ring
+            ctx.strokeStyle = `rgba(245, 158, 11, ${0.12 + Math.sin(pulseTime) * 0.06})`;
+            ctx.lineWidth = 2;
+            ctx.strokeRect(108, 108, canvas.width - 216, canvas.height - 216);
+
+            if (state) {
+                // Draw all 40 tiles
+                BOARD_TILES.forEach((tile) => {
+                    const box = getTileCoordinates(tile.index);
+                    const propInfo = state.properties[tile.name];
+                    const isFocused = activeHighlight && activeHighlight.tileIndex === tile.index;
+
+                    ctx.fillStyle = propInfo ? "rgba(30, 41, 59, 0.95)" : "#0f172a";
+                    ctx.fillRect(box.x + 1, box.y + 1, box.w - 2, box.h - 2);
+
+                    // Owner tinted border glow
+                    if (propInfo && state.players[propInfo.owner]) {
+                        ctx.strokeStyle = state.players[propInfo.owner].color;
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(box.x + 2, box.y + 2, box.w - 4, box.h - 4);
+                    } else {
+                        ctx.strokeStyle = "#1e293b";
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(box.x, box.y, box.w, box.h);
+                    }
+
+                    // Active tile pulse highlight
+                    if (isFocused) {
+                        ctx.fillStyle = activeHighlight.color + "33";
+                        ctx.fillRect(box.x, box.y, box.w, box.h);
+                        ctx.strokeStyle = activeHighlight.color;
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(box.x + 1.5, box.y + 1.5, box.w - 3, box.h - 3);
+                    }
+
+                    // Color bar
+                    if (COLOR_MAP[tile.group]) {
+                        ctx.fillStyle = COLOR_MAP[tile.group];
+                        if (tile.index < 10) ctx.fillRect(box.x + 1, box.y + 1, box.w - 2, 13);
+                        else if (tile.index < 20) ctx.fillRect(box.x + box.w - 14, box.y + 1, 13, box.h - 2);
+                        else if (tile.index < 30) ctx.fillRect(box.x + 1, box.y + box.h - 14, box.w - 2, 13);
+                        else ctx.fillRect(box.x + 1, box.y + 1, 13, box.h - 2);
+                    }
+
+                    // Tile label
+                    ctx.fillStyle = "#e2e8f0";
+                    ctx.font = "bold 8.5px 'Google Sans'";
+                    ctx.textAlign = "center";
+                    ctx.fillText(tile.name.substring(0, 9), box.x + box.w / 2, box.y + box.h / 2 + 2);
+
+                    // Houses / Hotel badge
+                    if (propInfo && propInfo.level > 0) {
+                        const isHotel = propInfo.level === 5;
+                        ctx.fillStyle = isHotel ? "#ef4444" : "#22c55e";
+                        ctx.shadowColor = isHotel ? "#ef4444" : "#22c55e";
+                        ctx.shadowBlur = 8;
+                        ctx.beginPath();
+                        ctx.arc(box.x + box.w / 2, box.y + box.h / 2 + 16, 6.5, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.shadowBlur = 0;
+                        ctx.fillStyle = "#ffffff";
+                        ctx.font = "bold 7.5px 'JetBrains Mono'";
+                        ctx.fillText(isHotel ? "H" : `${propInfo.level}`, box.x + box.w / 2, box.y + box.h / 2 + 18.5);
+                    }
+                });
+                // Animate & draw players with tile-by-tile hopping & trails
+                let anyStillHopping = false;
+                Object.entries(state.players).forEach(([pName, pData], idx) => {
+                    const ap = animPlayers[pName];
+                    if (!ap) return;
+
+                    let hopOffset = 0;
+                    if (ap.pathQueue && ap.pathQueue.length > 0) {
+                        anyStillHopping = true;
+                        const speed = parseFloat(playbackSpeedSelect.value) || 1.5;
+                        const nextTile = ap.pathQueue[0];
+                        const nextPos = getPlayerCenter(nextTile, idx);
+                        ap.stepT += 0.075 * Math.min(1.6, speed * 0.7);
+                        if (ap.stepT >= 1) {
+                            ap.x = nextPos.x;
+                            ap.y = nextPos.y;
+                            ap.startX = nextPos.x;
+                            ap.startY = nextPos.y;
+                            ap.tilePos = nextTile;
+                            ap.pathQueue.shift();
+                            ap.stepT = 0;
+                            ap.scale = 1.18;
+                        } else {
+                            const easeT = ap.stepT * ap.stepT * (3 - 2 * ap.stepT);
+                            ap.x = ap.startX + (nextPos.x - ap.startX) * easeT;
+                            ap.y = ap.startY + (nextPos.y - ap.startY) * easeT;
+                            hopOffset = Math.sin(ap.stepT * Math.PI) * 18;
+                        }
+                        ap.trail.push({ x: ap.x, y: ap.y - hopOffset, alpha: 0.45 });
+                        if (ap.trail.length > 12) ap.trail.shift();
+                    } else {
+                        const settle = getPlayerCenter(ap.tilePos, idx);
+                        ap.x += (settle.x - ap.x) * 0.14;
+                        ap.y += (settle.y - ap.y) * 0.14;
+                    }
+
+                    ap.scale += (1 - ap.scale) * 0.1;
+                    ap.cashDisplay += (pData.cash - ap.cashDisplay) * 0.1;
+
+                    // Trail dots
+                    ap.trail.forEach(t => {
+                        t.alpha *= 0.86;
+                        ctx.fillStyle = ap.color;
+                        ctx.globalAlpha = Math.max(0, t.alpha);
+                        ctx.beginPath();
+                        ctx.arc(t.x, t.y, 4.5, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.globalAlpha = 1;
+
+                    // Token shadow
+                    ctx.fillStyle = "rgba(0,0,0,0.45)";
+                    ctx.beginPath();
+                    ctx.ellipse(ap.x, ap.y + 8, 7 * ap.scale, 3.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Token body with glow
+                    ctx.shadowColor = ap.color;
+                    ctx.shadowBlur = state.actor === pName ? 16 : 6;
+                    ctx.fillStyle = ap.color;
+                    ctx.beginPath();
+                    ctx.arc(ap.x, ap.y - hopOffset, 9.5 * ap.scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = "#020617";
+                    ctx.font = "900 8px 'Google Sans'";
+                    ctx.textAlign = "center";
+                    ctx.fillText(pName.substring(0, 2).toUpperCase(), ap.x, ap.y - hopOffset + 3);
+                });
+
+                // Fire deferred animations the moment hopping finishes
+                if (pendingEffects && !anyStillHopping) {
+                    const fxToRun = pendingEffects;
+                    pendingEffects = null;
+                    fireStepEffects(fxToRun);
+                }
+            }
+
+            // Burst particles
+            particles = particles.filter(pt => pt.life > 0.02);
+            particles.forEach(pt => {
+                pt.x += pt.vx * 0.7;
+                pt.y += pt.vy * 0.7;
+                pt.vx *= 0.96;
+                pt.vy *= 0.96;
+                pt.life -= 0.014;
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // Floating +$ / -$ texts
+            floatingTexts = floatingTexts.filter(ft => ft.life > 0.02);
+            floatingTexts.forEach(ft => {
+                ft.y += ft.vy;
+                ft.life -= 0.009;
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.fillStyle = ft.color;
+                ctx.font = "900 13px 'JetBrains Mono'";
+                ctx.textAlign = "center";
+                ctx.fillText(ft.text, ft.x, ft.y);
+            });
+            ctx.globalAlpha = 1;
+
+            // Big Transaction (>$200) Pull-In Spotlight Overlay
+            if (bigTransfer) {
+                bigTransfer.progress += 0.0085;
+                const p = bigTransfer.progress;
+                if (p >= 1) {
+                    bigTransfer = null;
+                } else {
+                    const fade = p < 0.15 ? p / 0.15 : p > 0.8 ? (1 - p) / 0.2 : 1;
+                    const pull = Math.min(1, p * 3.5);
+                    const ease = 1 - Math.pow(1 - pull, 3);
+                    const cx = canvas.width / 2;
+                    const cy = canvas.height / 2;
+                    const leftX = cx - 220 + ease * 110;
+                    const rightX = cx + 220 - ease * 110;
+
+                    ctx.save();
+                    ctx.globalAlpha = fade * 0.82;
+                    ctx.fillStyle = "#020617";
+                    ctx.fillRect(94, 94, canvas.width - 188, canvas.height - 188);
+
+                    ctx.globalAlpha = fade;
+                    // Connecting beam
+                    ctx.strokeStyle = "rgba(245, 158, 11, 0.5)";
+                    ctx.lineWidth = 4;
+                    ctx.setLineDash([8, 6]);
+                    ctx.beginPath();
+                    ctx.moveTo(leftX, cy);
+                    ctx.lineTo(rightX, cy);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Flowing coins
+                    bigTransfer.coins.forEach(c => {
+                        c.t += 0.02;
+                        if (c.t > 0 && c.t < 1) {
+                            const x = leftX + (rightX - leftX) * c.t;
+                            const y = cy - Math.sin(c.t * Math.PI) * 28;
+                            ctx.fillStyle = "#fbbf24";
+                            ctx.shadowColor = "#fbbf24";
+                            ctx.shadowBlur = 10;
+                            ctx.beginPath();
+                            ctx.arc(x, y, 6, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.shadowBlur = 0;
+                        }
+                    });
+
+                    // Left Player (Payer)
+                    ctx.fillStyle = bigTransfer.fromColor;
+                    ctx.beginPath();
+                    ctx.arc(leftX, cy, 30, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.fillStyle = "#020617";
+                    ctx.font = "900 14px 'Google Sans'";
+                    ctx.textAlign = "center";
+                    ctx.fillText(bigTransfer.from.substring(0, 2).toUpperCase(), leftX, cy + 5);
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.font = "bold 12px 'Google Sans'";
+                    ctx.fillText(bigTransfer.from, leftX, cy + 50);
+
+                    // Right Player (Receiver)
+                    ctx.fillStyle = bigTransfer.toColor;
+                    ctx.beginPath();
+                    ctx.arc(rightX, cy, 30, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#ffffff";
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.fillStyle = "#020617";
+                    ctx.font = "900 14px 'Google Sans'";
+                    ctx.fillText(bigTransfer.to.substring(0, 2).toUpperCase(), rightX, cy + 5);
+                    ctx.fillStyle = "#f8fafc";
+                    ctx.font = "bold 12px 'Google Sans'";
+                    ctx.fillText(bigTransfer.to, rightX, cy + 50);
+
+                    // Amount badge
+                    ctx.fillStyle = "#f59e0b";
+                    ctx.font = "900 28px 'JetBrains Mono'";
+                    ctx.fillText(`$${bigTransfer.amount.toLocaleString()}`, cx, cy - 52);
+                    ctx.fillStyle = "#94a3b8";
+                    ctx.font = "bold 11px 'JetBrains Mono'";
+                    ctx.fillText("BIG TRANSFER", cx, cy - 78);
+                    ctx.restore();
+                }
+            }
+
+            if (activeHighlight) {
+                activeHighlight.alpha = Math.max(0, activeHighlight.alpha - 0.007);
+                if (activeHighlight.alpha <= 0) activeHighlight = null;
+            }
+
+            ctx.restore();
+            requestAnimationFrame(animationLoop);
+        }
+
         function updateScoreboard(state) {
             const container = document.getElementById('standingsContainer');
-            container.innerHTML = '';
-
-            Object.entries(state.players).forEach(([pName, pData]) => {
-                const row = document.createElement('div');
-                row.className = "flex justify-between items-center bg-slate-900 p-2.5 rounded-xl border border-slate-800 text-xs";
-                row.innerHTML = `
-                    <div class="flex items-center gap-2">
-                        <span class="w-3 h-3 rounded-full" style="background:${pData.color}"></span>
-                        <span class="font-bold text-slate-200">${pName}</span>
+            const sorted = Object.entries(state.players).sort((a, b) => b[1].cash - a[1].cash);
+            container.innerHTML = sorted.map(([pName, pData]) => {
+                const ownedCount = Object.values(state.properties).filter(pr => pr.owner === pName).length;
+                const isActor = state.actor === pName;
+                return `
+                    <div class="flex justify-between items-center ${isActor ? 'bg-amber-500/15 border-amber-500/40 scale-[1.01]' : 'bg-slate-900 border-slate-800'} p-2.5 rounded-xl border text-xs transition-all">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shadow-sm" style="background:${pData.color}"></span>
+                            <div>
+                                <div class="font-bold text-slate-100 leading-none">${pName}</div>
+                                <div class="text-[9px] text-slate-400 font-mono mt-0.5">${ownedCount} props</div>
+                            </div>
+                        </div>
+                        <span class="font-mono font-bold text-emerald-400">$${Math.round(pData.cash).toLocaleString()}</span>
                     </div>
-                    <span class="font-mono font-bold text-emerald-400">$${Math.round(pData.cash).toLocaleString()}</span>
                 `;
-                container.appendChild(row);
-            });
+            }).join('');
         }
 
         function renderFullLogList() {
@@ -497,9 +923,9 @@
             container.innerHTML = '';
             matchHistory.forEach((log, idx) => {
                 const row = document.createElement('div');
-                row.className = "cursor-pointer hover:text-amber-400 truncate";
+                row.className = "cursor-pointer hover:text-amber-400 truncate transition";
                 row.textContent = `${idx + 1}. ${log.text}`;
-                row.onclick = () => renderFrame(idx + 1);
+                row.onclick = () => applyStep(idx + 1, true);
                 container.appendChild(row);
             });
         }
@@ -516,7 +942,7 @@
             isPlaying = true;
             playIcon.textContent = "pause";
             const speed = parseFloat(playbackSpeedSelect.value) || 1.5;
-            const interval = 1200 / speed;
+            const interval = 2400 / speed;
 
             playbackTimer = setInterval(() => {
                 if (currentStepIndex >= simulationStates.length - 1) {
@@ -524,7 +950,7 @@
                     if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
                     return;
                 }
-                renderFrame(currentStepIndex + 1);
+                applyStep(currentStepIndex + 1, true);
             }, interval);
         }
 
@@ -532,12 +958,12 @@
         playbackSpeedSelect.onchange = () => { if (isPlaying) startPlayback(); };
 
         document.getElementById('btnStepNext').onclick = () => {
-            if (currentStepIndex < simulationStates.length - 1) renderFrame(currentStepIndex + 1);
+            if (currentStepIndex < simulationStates.length - 1) applyStep(currentStepIndex + 1, true);
         };
         document.getElementById('btnStepPrev').onclick = () => {
-            if (currentStepIndex > 0) renderFrame(currentStepIndex - 1);
+            if (currentStepIndex > 0) applyStep(currentStepIndex - 1, true);
         };
-        replayProgress.oninput = (e) => renderFrame(parseInt(e.target.value, 10));
+        replayProgress.oninput = (e) => applyStep(parseInt(e.target.value, 10), false);
 
         const btnRecordVideo = document.getElementById('btnRecordVideo');
         const recordBadge = document.getElementById('recordStatusBadge');
@@ -549,7 +975,7 @@
             }
 
             recordedChunks = [];
-            const stream = canvas.captureStream(30);
+            const stream = canvas.captureStream(60);
             const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
             mediaRecorder = new MediaRecorder(stream, { mimeType });
 
@@ -560,7 +986,7 @@
             mediaRecorder.onstop = () => {
                 recordBadge.classList.add('hidden');
                 btnRecordVideo.innerHTML = `<span class="material-icons text-sm">videocam</span> Record Video`;
-                btnRecordVideo.className = "px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5";
+                btnRecordVideo.className = "px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-md shadow-rose-600/20";
 
                 if (recordedChunks.length > 0) {
                     const blob = new Blob(recordedChunks, { type: 'video/webm' });
@@ -576,9 +1002,9 @@
             mediaRecorder.start();
             recordBadge.classList.remove('hidden');
             btnRecordVideo.innerHTML = `<span class="material-icons text-sm">stop</span> Stop Recording`;
-            btnRecordVideo.className = "px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center gap-1.5";
+            btnRecordVideo.className = "px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs transition flex items-center gap-1.5 shadow-md";
 
-            renderFrame(0);
+            applyStep(0, false);
             startPlayback();
         };
 
