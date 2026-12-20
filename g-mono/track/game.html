@@ -629,21 +629,9 @@
             <div id="cardModalIconWrap" class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
                 <span id="cardModalIcon" class="material-icons text-2xl">help_outline</span>
             </div>
-<<<<<<< HEAD
-            <h3 id="cardModalTitle" class="text-sm font-black text-slate-100 uppercase tracking-wider">Community Chest Landed</h3>
-            <p class="text-xs text-slate-400">Choose the card instruction:</p>
-            <div class="space-y-2 text-xs font-bold">
-                <button type="button" id="btnCardSalary" class="w-full py-2.5 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 rounded-xl transition">Bank Dividend / Prize (+$100)</button>
-                <button type="button" id="btnCardPayFee" class="w-full py-2.5 bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 rounded-xl transition">Doctor / School Fee (-$50)</button>
-                <button type="button" id="btnCardDrunkFine" class="w-full py-2.5 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 rounded-xl transition">Drunk Driving Fine (-$20)</button>
-                <button type="button" id="btnCardBirthday" class="w-full py-2.5 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-xl transition">Birthday! Collect $10 From Each</button>
-                <button type="button" id="btnCardRepairsA" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $100/Hotel, $20/House</button>
-                <button type="button" id="btnCardRepairsB" class="w-full py-2.5 bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 rounded-xl transition">Repairs: $115/Hotel, $23/House</button>
-=======
             <div>
                 <h3 id="cardModalTitle" class="text-sm font-black text-slate-100 uppercase tracking-wider">Chance Card</h3>
                 <p id="cardModalSubtitle" class="text-xs text-slate-400 mt-0.5">Select the drawn card to auto-calculate:</p>
->>>>>>> 773a7a556f6e0996eb131b3eb580fe05d96e4d6b
             </div>
             <div id="cardPresetsContainer" class="space-y-2 text-xs font-bold max-h-72 overflow-y-auto custom-scroll pr-1"></div>
         </div>
@@ -881,6 +869,8 @@
 
         // Deferred Mr. Monopoly queue (runs AFTER the dice-roll tile action completes)
         const pendingMrMonopoly = {};
+        // Tracks players who rolled doubles and must roll again in this same turn
+        const pendingDoubleRoll = {};
 
         async function requestWakeLock() {
             try {
@@ -1038,7 +1028,6 @@
             return null;
         }
 
-<<<<<<< HEAD
         function resolveMrMonopolyDestination(startPos) {
             for (let i = 1; i <= 40; i++) {
                 const targetIdx = (startPos + i) % 40;
@@ -1052,21 +1041,6 @@
             return startPos;
         }
 
-        function upsertDirectionalDebt(debtsList, fromName, toName, deltaAmount) {
-            const list = Array.isArray(debtsList) ? debtsList : [];
-            const idx = list.findIndex(d => d.from === fromName && d.to === toName);
-            if (idx >= 0) {
-                const nextAmt = Math.max(0, Number(list[idx].amount || 0) + Number(deltaAmount || 0));
-                if (nextAmt <= 0) list.splice(idx, 1);
-                else list[idx] = { ...list[idx], amount: nextAmt };
-            } else if (deltaAmount > 0) {
-                list.push({ id: `${fromName}__${toName}`, from: fromName, to: toName, amount: Number(deltaAmount) });
-            }
-            return list;
-        }
-
-        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, payLaterAmount = 0, loanAmount = 0 }) {
-=======
         // Auto-calculate building repairs:
         // Level 5 = Hotel (hotelRate), Level 2.5 = Motel (half of hotelRate), Level 1-4 = Houses (lvl * houseRate)
         function calculateRepairsTotal(playerName, hotelRate, houseRate) {
@@ -1092,6 +1066,7 @@
                     { label: "It's Your Birthday! (+$10 From Each)", action: "collect_all", amount: 10, color: "sky" },
                     { label: "Hospital Fees (-$100)", action: "pay_chance", amount: 100, color: "rose" },
                     { label: "Doctor's / School Fees (-$50)", action: "pay_chance", amount: 50, color: "rose" },
+                    { label: "Drunk Driving Fine (-$20)", action: "pay_chance", amount: 20, color: "rose" },
                     { label: `Street Repairs: $100/Hotel, $50/Motel, $25/House (-$${commRepairs})`, action: "repairs", amount: commRepairs, color: "amber" }
                 ];
             }
@@ -1103,14 +1078,27 @@
                 { label: "Chairman of the Board (-$50 To Each)", action: "pay_all", amount: 50, color: "rose" },
                 { label: "Speeding Fine (-$15)", action: "pay_chance", amount: 15, color: "rose" },
                 { label: "Poor Tax (-$15)", action: "pay_chance", amount: 15, color: "rose" },
+                { label: "Drunk Driving Fine (-$20)", action: "pay_chance", amount: 20, color: "rose" },
                 { label: `General Repairs: $115/Hotel, $57.5/Motel, $40/House (-$${chanceRepairs})`, action: "repairs", amount: chanceRepairs, color: "amber" }
             ];
         }
 
-        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, loanAmount }) {
->>>>>>> 773a7a556f6e0996eb131b3eb580fe05d96e4d6b
+        // Maintain directional debts list: { from: "<Player|Bank>", to: "<Player|Bank>", amount: number }
+        function upsertDirectionalDebt(debtsList, from, to, delta) {
+            const list = Array.isArray(debtsList) ? [...debtsList] : [];
+            const idx = list.findIndex(d => d.from === from && d.to === to);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], amount: Number(list[idx].amount || 0) + Number(delta || 0) };
+                if (list[idx].amount <= 0) list.splice(idx, 1);
+            } else if (delta > 0) {
+                list.push({ from, to, amount: Number(delta) });
+            }
+            return list;
+        }
+
+        async function commitLedgerAction({ actingPlayer, action, targetProp, targetPayee, targetLevel, totalAmount, isSplit, cashPayment, payLaterAmount = 0, loanAmount = 0 }) {
             if (!roomData || !roomData.players || !roomData.players[actingPlayer]) return;
-            if (action === 'none') return;
+            if (action === 'none' || action === 'chance' || action === 'community') return;
 
             const prevSnapshot = {
                 players: JSON.parse(JSON.stringify(roomData.players)),
@@ -1128,14 +1116,10 @@
             p.payLaterDebt = Number(p.payLaterDebt || 0);
             p.properties = p.properties || [];
 
-<<<<<<< HEAD
             const safeTotal = Math.max(0, Number(totalAmount || 0));
             const safeCash = isSplit ? Math.max(0, Math.min(safeTotal, Number(cashPayment || 0))) : safeTotal;
             const safePayLater = isSplit ? Math.max(0, Math.min(safeTotal - safeCash, Number(payLaterAmount || 0))) : 0;
             const safeLoan = isSplit ? Math.max(0, safeTotal - safeCash - safePayLater) : 0;
-=======
-            if (action === 'none' || action === 'chance' || action === 'community') return;
->>>>>>> 773a7a556f6e0996eb131b3eb580fe05d96e4d6b
 
             let logText = "";
             if (isSplit && safeLoan > 0) {
@@ -1188,7 +1172,7 @@
                 p.cash += collected;
                 logText = `${actingPlayer} collected $${collected} ($${perPlayer} each) from other players`;
             } else if (action === 'pay_all') {
-                const perPlayer = totalAmount || 50;
+                const perPlayer = safeTotal || 50;
                 let paidOut = 0;
                 Object.keys(updatedPlayers).forEach(otherName => {
                     if (otherName !== actingPlayer) {
@@ -1468,6 +1452,7 @@
                         p.doublesCount = 0;
                         p.jailTurns = 0;
                         delete pendingMrMonopoly[svPlayer];
+                        delete pendingDoubleRoll[svPlayer];
                         await updateDoc(roomRef, {
                             players: roomData.players,
                             logs: [{
@@ -1481,8 +1466,10 @@
                         goToSurveyStep(1);
                         return;
                     }
+                    pendingDoubleRoll[svPlayer] = true;
                 } else {
                     doublesCount = 0;
+                    delete pendingDoubleRoll[svPlayer];
                 }
             }
 
@@ -1624,29 +1611,7 @@
                 amountInp.value = 200;
                 syncSurveyFormFields();
             } else if (tile.type === 'community' || tile.type === 'chance') {
-<<<<<<< HEAD
-                actionSel.value = 'collect';
-                amountInp.value = 100;
-                syncSurveyFormFields();
-                quickBox.innerHTML = `
-                    <div class="grid grid-cols-2 gap-2 text-xs font-bold">
-                        <button type="button" data-card-preset="collect:100" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Collect +$100</button>
-                        <button type="button" data-card-preset="pay_chance:50" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30">Pay -$50</button>
-                        <button type="button" data-card-preset="pay_chance:20" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-200 border border-rose-500/30">Drunk Drive -$20</button>
-                        <button type="button" data-card-preset="collect_all:10" class="py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-500/30">Birthday +$10/ea</button>
-                    </div>
-                `;
-                quickBox.querySelectorAll('[data-card-preset]').forEach(b => {
-                    b.onclick = () => {
-                        const [act, amt] = b.dataset.cardPreset.split(':');
-                        actionSel.value = act;
-                        amountInp.value = amt;
-                        syncSurveyFormFields();
-                    };
-                });
-=======
                 renderSurveyDeckPresets(tile.type);
->>>>>>> 773a7a556f6e0996eb131b3eb580fe05d96e4d6b
             } else {
                 actionSel.value = 'none';
                 amountInp.value = 0;
@@ -1809,6 +1774,15 @@
                     goToSurveyStep(3);
                     return;
                 }
+            }
+
+            // If player rolled doubles in this turn (and isn't in Jail), auto-reopen Step 2 to roll again
+            if (pendingDoubleRoll[svPlayer] && !roomData?.players?.[svPlayer]?.inJail) {
+                delete pendingDoubleRoll[svPlayer];
+                resetSurveyDice();
+                spawnTargetedPopup("Roll Again!", `${svPlayer} rolled doubles—roll again for the same turn.`, "casino", "emerald");
+                goToSurveyStep(2);
+                return;
             }
 
             goToSurveyStep(1);
@@ -2359,29 +2333,8 @@
         }
 
         document.getElementById('btnCloseCardModal').onclick = () => communityModal.classList.add('hidden');
-<<<<<<< HEAD
-        document.getElementById('btnCardSalary').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect'; syncActionFields(); txAmountInput.value = 100; };
-        document.getElementById('btnCardPayFee').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 50; };
-        document.getElementById('btnCardDrunkFine').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'pay_chance'; syncActionFields(); txAmountInput.value = 20; };
-        document.getElementById('btnCardBirthday').onclick = () => { communityModal.classList.add('hidden'); txActionType.value = 'collect_all'; syncActionFields(); txAmountInput.value = 10; };
-        document.getElementById('btnCardRepairsA').onclick = () => {
-            communityModal.classList.add('hidden');
-            const p = roomData.players[txPlayerSelect.value];
-            let total = 0;
-            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 100 : l * 20; });
-            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
-        };
-        document.getElementById('btnCardRepairsB').onclick = () => {
-            communityModal.classList.add('hidden');
-            const p = roomData.players[txPlayerSelect.value];
-            let total = 0;
-            (p?.properties || []).forEach(pr => { const l = typeof pr === 'object' ? (pr.level || 0) : 0; total += l === 5 ? 115 : l * 23; });
-            txActionType.value = 'repairs'; syncActionFields(); txAmountInput.value = total;
-        };
-=======
         document.getElementById('btnSwitchToChanceDeck').onclick = () => openCardDeckModal('chance');
         document.getElementById('btnSwitchToCommunityDeck').onclick = () => openCardDeckModal('community');
->>>>>>> 773a7a556f6e0996eb131b3eb580fe05d96e4d6b
 
         manualTileSelect.onchange = () => {
             const player = dicePlayerSelect.value;
