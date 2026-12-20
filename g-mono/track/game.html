@@ -2987,13 +2987,31 @@
                 const allPropNames = props.map(pr => typeof pr === 'string' ? pr : pr.name);
                 const stationNames = allPropNames.filter(n => COUNT_STATION_NAMES.includes(n) || COUNT_UTILITY_NAMES.includes(n));
                 const ownedCities = allPropNames.filter(n => !COUNT_STATION_NAMES.includes(n) && !COUNT_UTILITY_NAMES.includes(n));
-                const netEarnings = Number(p.cash || 0) - Number(p.loans || 0) - Number(p.payLaterDebt || 0);
+
+                // Sum property base prices + building upgrades (matching count.html net worth math)
+                let propTotal = 0;
+                props.forEach(pr => {
+                    const pName = typeof pr === 'string' ? pr : pr.name;
+                    const pLevel = typeof pr === 'object' ? Number(pr.level || 0) : 0;
+                    const propDef = BOARD_PROPERTIES.find(b => b.name === pName);
+                    if (propDef) {
+                        propTotal += propDef.price + (pLevel * (propDef.housePrice || 0));
+                    }
+                });
+
+                const liquidCash = Number(p.cash || 0);
+                const totalDebt = Number(p.loans || 0) + Number(p.payLaterDebt || 0);
+                const owedToPlayer = Number(p.payLaterOwed || 0);
+                const netWorth = Math.round(propTotal + liquidCash + owedToPlayer - totalDebt);
+
                 return {
                     name: finalName,
                     isMember: !isGuest,
                     isGuest,
-                    cash: netEarnings,
-                    earnings: netEarnings,
+                    cash: netWorth,
+                    earnings: netWorth,
+                    liquidCash,
+                    propValue: propTotal,
                     cities: ownedCities.length,
                     stations: stationNames.length,
                     ownedCities,
