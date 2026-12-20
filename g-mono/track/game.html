@@ -133,11 +133,28 @@
                         <h1 class="text-xl sm:text-2xl font-black text-white">Who is taking this turn?</h1>
                         <p class="text-xs text-slate-400">Tap a player below to start their roll or action</p>
                     </div>
+                    <div class="flex justify-center">
+                        <button type="button" id="btnToggleAutoTurnStep1" class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-300">
+                            <span class="material-icons text-sm">autorenew</span>
+                            <span id="autoTurnStep1Label">Auto Player Change: ON</span>
+                        </button>
+                    </div>
                     <div id="surveyPlayerButtons" class="grid grid-cols-1 gap-2.5 max-h-[55dvh] overflow-y-auto custom-scroll pr-1"></div>
                 </div>
 
                 <!-- STEP 2: ROLL DICE OR SKIP TO ACTION -->
                 <div id="surveyStep2" class="hidden flex-1 flex flex-col justify-between py-4 space-y-4">
+                    <div id="svAutoTurnBanner" class="hidden p-2.5 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <button type="button" id="btnSvAutoBack" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-bold text-[11px] flex items-center gap-1 shrink-0">
+                                <span class="material-icons text-xs">arrow_back</span> Back
+                            </button>
+                            <span class="font-black text-sky-300 truncate">Up Next: <span id="svAutoNextName" class="text-white">Player</span></span>
+                        </div>
+                        <button type="button" id="btnSvDeactivateAutoTurn" class="px-2.5 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-[10px] shrink-0">
+                            Deactivate
+                        </button>
+                    </div>
                     <div class="text-center space-y-1">
                         <h2 id="surveyStep2Title" class="text-lg sm:text-xl font-black text-white">Tap Die 1</h2>
                         <p id="surveyStep2Sub" class="text-xs text-slate-400">Select the first die value (1–6)</p>
@@ -871,6 +888,9 @@
         const pendingMrMonopoly = {};
         // Tracks players who rolled doubles and must roll again in this same turn
         const pendingDoubleRoll = {};
+        // Auto Player Change state (order follows roomData.turnOrder or initial players order)
+        let autoTurnEnabled = localStorage.getItem('vip_auto_turn_enabled') !== '0';
+        let svAutoAdvanced = false;
 
         async function requestWakeLock() {
             try {
@@ -1041,8 +1061,6 @@
             return startPos;
         }
 
-        // Auto-calculate building repairs:
-        // Level 5 = Hotel (hotelRate), Level 2.5 = Motel (half of hotelRate), Level 1-4 = Houses (lvl * houseRate)
         function calculateRepairsTotal(playerName, hotelRate, houseRate) {
             const p = roomData?.players?.[playerName];
             let total = 0;
@@ -1083,7 +1101,6 @@
             ];
         }
 
-        // Maintain directional debts list: { from: "<Player|Bank>", to: "<Player|Bank>", amount: number }
         function upsertDirectionalDebt(debtsList, from, to, delta) {
             const list = Array.isArray(debtsList) ? [...debtsList] : [];
             const idx = list.findIndex(d => d.from === from && d.to === to);
@@ -1259,20 +1276,108 @@
 
         document.getElementById('btnSurveyBack').onclick = () => {
             if (svStep === 3) goToSurveyStep(2);
-            else if (svStep === 2) goToSurveyStep(1);
+            else if (svStep === 2) {
+                svAutoAdvanced = false;
+                document.getElementById('svAutoTurnBanner').classList.add('hidden');
+                goToSurveyStep(1);
+            }
         };
+
+        function getOrderedPlayers() {
+            const players = roomData?.players || {};
+            const names = Object.keys(players);
+            if (Array.isArray(roomData?.turnOrder) && roomData.turnOrder.length > 0) {
+                const ordered = roomData.turnOrder.filter(n => names.includes(n));
+                const extras = names.filter(n => !ordered.includes(n));
+                return [...ordered, ...extras];
+            }
+            return names;
+        }
+
+        function updateAutoTurnUI() {
+            const btn1 = document.getElementById('btnToggleAutoTurnStep1');
+            const label1 = document.getElementById('autoTurnStep1Label');
+            if (label1) label1.textContent = autoTurnEnabled ? 'Auto Player Change: ON' : 'Auto Player Change: OFF';
+            if (btn1) {
+                btn1.className = autoTurnEnabled
+                    ? 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                    : 'px-3 py-1.5 rounded-xl text-[11px] font-bold border transition flex items-center gap-1.5 bg-slate-900 border-slate-700 text-slate-400';
+            }
+            const banner = document.getElementById('svAutoTurnBanner');
+            if (banner) {
+                banner.classList.toggle('hidden', !(autoTurnEnabled && svAutoAdvanced && svStep === 2));
+                const nameEl = document.getElementById('svAutoNextName');
+                if (nameEl) nameEl.textContent = svPlayer || '';
+            }
+        }
+
+        document.getElementById('btnToggleAutoTurnStep1').onclick = () => {
+            autoTurnEnabled = !autoTurnEnabled;
+            localStorage.setItem('vip_auto_turn_enabled', autoTurnEnabled ? '1' : '0');
+            updateAutoTurnUI();
+        };
+
+        document.getElementById('btnSvAutoBack').onclick = () => {
+            svAutoAdvanced = false;
+            updateAutoTurnUI();
+            goToSurveyStep(1);
+        };
+
+        document.getElementById('btnSvDeactivateAutoTurn').onclick = () => {
+            autoTurnEnabled = false;
+            svAutoAdvanced = false;
+            localStorage.setItem('vip_auto_turn_enabled', '0');
+            updateAutoTurnUI();
+            spawnTargetedPopup("Auto-Next Off", "Auto player change has been deactivated.", "pause_circle", "amber");
+        };
+
+        async function advanceToNextPlayerOrStep1(currentPlayerName) {
+            if (!autoTurnEnabled || !isMasterAdmin) {
+                svAutoAdvanced = false;
+                updateAutoTurnUI();
+                goToSurveyStep(1);
+                return;
+            }
+            const order = getOrderedPlayers();
+            if (order.length <= 1) {
+                svAutoAdvanced = false;
+                updateAutoTurnUI();
+                goToSurveyStep(1);
+                return;
+            }
+            const curIdx = order.indexOf(currentPlayerName);
+            const nextPlayer = order[(curIdx + 1) % order.length];
+            if (!(await acquirePlayerLock(nextPlayer))) {
+                svAutoAdvanced = false;
+                updateAutoTurnUI();
+                goToSurveyStep(1);
+                return;
+            }
+            svPlayer = nextPlayer;
+            svAutoAdvanced = true;
+            resetSurveyDice();
+            const p = roomData?.players?.[svPlayer];
+            const jailBanner = document.getElementById('svJailBanner');
+            jailBanner.classList.toggle('hidden', !p?.inJail);
+            if (p?.inJail) {
+                document.getElementById('svJailBannerText').textContent = `In Jail — Roll attempt ${p.jailTurns || 0}/3 ($50 fine after 3rd fail)`;
+            }
+            updateSurveySpeedDieButton();
+            goToSurveyStep(2);
+            updateAutoTurnUI();
+        }
 
         function renderSurveyPlayerCards() {
             const container = document.getElementById('surveyPlayerButtons');
             const players = roomData?.players || {};
-            const names = Object.keys(players);
+            const names = getOrderedPlayers();
             const eligible = isMasterAdmin ? names : (names.includes(currentUser) ? [currentUser] : names);
 
             container.innerHTML = eligible.map(name => {
                 const p = players[name];
                 const tile = BOARD_TILES[p.position || 0]?.name || 'Go';
                 const locked = isPlayerLockedByOther(name);
-                return `<button type="button" data-sv-player="${name}" class="p-4 rounded-2xl ${locked ? 'opacity-60 border-rose-500/40' : 'hover:bg-amber-500/15 border-slate-700 hover:border-amber-500'} bg-slate-900/90 border text-left flex items-center justify-between transition active:scale-[0.98] shadow-md">
+                return `<button type="button" data-sv-player="${name}" class="p-4 rounded-2xl ${locked ? 'bg-slate-900/50 border-rose-500/40 opacity-70' : 'bg-slate-900/90 hover:bg-amber-500/15 border-slate-700 hover:border-amber-500'} border text-left flex items-center justify-between transition active:scale-[0.98] shadow-md">
                     <div>
                         <div class="text-base font-black text-white flex items-center gap-1.5">
                             <span>${name}</span>
@@ -1290,9 +1395,10 @@
 
             container.querySelectorAll('[data-sv-player]').forEach(btn => {
                 btn.onclick = async () => {
-                    const target = btn.dataset.svPlayer;
-                    if (!(await acquirePlayerLock(target))) return;
-                    svPlayer = target;
+                    const targetName = btn.dataset.svPlayer;
+                    if (!(await acquirePlayerLock(targetName))) return;
+                    svPlayer = targetName;
+                    svAutoAdvanced = false;
                     resetSurveyDice();
                     const p = roomData.players[svPlayer];
                     const jailBanner = document.getElementById('svJailBanner');
@@ -1302,6 +1408,7 @@
                     }
                     updateSurveySpeedDieButton();
                     goToSurveyStep(2);
+                    updateAutoTurnUI();
                 };
             });
         }
@@ -1349,6 +1456,10 @@
             document.getElementById('surveyStep2Title').textContent = `${svPlayer}: Tap Die 1`;
             document.getElementById('surveyStep2Sub').textContent = "Select the first die value (1–6)";
             document.getElementById('svSpeedPad').classList.add('hidden');
+            document.querySelectorAll('.sv-die-btn').forEach(b => {
+                b.disabled = false;
+                b.classList.remove('opacity-25', 'pointer-events-none');
+            });
         }
 
         document.getElementById('btnSvResetDice').onclick = resetSurveyDice;
@@ -1384,10 +1495,22 @@
                     if (p?.hasSpeedDie && !p.inJail) {
                         svRollStage = 3;
                         document.getElementById('surveyStep2Title').textContent = `${svPlayer}: Tap Speed Die`;
+                        document.getElementById('surveyStep2Sub').textContent = "Choose 1–3, Bus, or Mr. M (4–6 disabled)";
                         document.getElementById('svSpeedPad').classList.remove('hidden');
+                        document.querySelectorAll('.sv-die-btn').forEach(b => {
+                            const bv = parseInt(b.dataset.val, 10);
+                            if (bv >= 4) {
+                                b.disabled = true;
+                                b.classList.add('opacity-25', 'pointer-events-none');
+                            }
+                        });
                     } else {
                         completeSurveyRoll(svDie1, svDie2, null);
                     }
+                } else if (svRollStage === 3 && val >= 1 && val <= 3) {
+                    document.getElementById('svDieSpeed').textContent = String(val);
+                    playBeep(880, 0.09);
+                    completeSurveyRoll(svDie1, svDie2, String(val));
                 }
             };
         });
@@ -1494,7 +1617,6 @@
                 p.doublesCount = 0;
                 delete pendingMrMonopoly[svPlayer];
             } else if (speedVal === 'mr_m' && !inJail) {
-                // Defer Mr. Monopoly until the first tile's action is completed
                 pendingMrMonopoly[svPlayer] = true;
             }
 
@@ -1747,7 +1869,6 @@
                 loanAmount: loanPart
             });
 
-            // Trigger deferred Mr. Monopoly jump if player is NOT in Jail
             if (pendingMrMonopoly[svPlayer]) {
                 delete pendingMrMonopoly[svPlayer];
                 const p = roomData?.players?.[svPlayer];
@@ -1776,16 +1897,17 @@
                 }
             }
 
-            // If player rolled doubles in this turn (and isn't in Jail), auto-reopen Step 2 to roll again
             if (pendingDoubleRoll[svPlayer] && !roomData?.players?.[svPlayer]?.inJail) {
                 delete pendingDoubleRoll[svPlayer];
+                svAutoAdvanced = false;
                 resetSurveyDice();
                 spawnTargetedPopup("Roll Again!", `${svPlayer} rolled doubles—roll again for the same turn.`, "casino", "emerald");
                 goToSurveyStep(2);
+                updateAutoTurnUI();
                 return;
             }
 
-            goToSurveyStep(1);
+            await advanceToNextPlayerOrStep1(svPlayer);
         };
 
         // Corner FAB Drawer
@@ -2017,6 +2139,10 @@
             slotDie2.className = 'w-9 h-9 rounded-xl border-2 border-slate-700 bg-slate-800/40 flex items-center justify-center font-black text-sm text-slate-100';
             numpadInstructionLabel.textContent = 'Tap or press 1-6 for DIE 1';
             numpadSpeedSection.classList.add('hidden');
+            document.querySelectorAll('.btn-dice-val').forEach(b => {
+                b.disabled = false;
+                b.classList.remove('opacity-25', 'pointer-events-none');
+            });
         }
 
         function updateSpeedDieUnlockButton() {
@@ -2067,12 +2193,24 @@
                 const p = roomData?.players?.[dicePlayerSelect.value];
                 if (p?.hasSpeedDie && !p.inJail) {
                     rollStep = 3;
-                    numpadInstructionLabel.textContent = 'Choose Speed Die Option';
+                    numpadInstructionLabel.textContent = 'Choose Speed Die: 1–3, Bus, or Mr. M (4–6 disabled)';
                     numpadSpeedSection.classList.remove('hidden');
+                    document.querySelectorAll('.btn-dice-val').forEach(b => {
+                        const bv = parseInt(b.dataset.val, 10);
+                        if (bv >= 4) {
+                            b.disabled = true;
+                            b.classList.add('opacity-25', 'pointer-events-none');
+                        }
+                    });
                 } else {
                     executeTurnMovement(dicePlayerSelect.value, currentDie1, currentDie2, null);
                     resetKeypad();
                 }
+            } else if (rollStep === 3 && value >= 1 && value <= 3) {
+                slotDieSpeed.textContent = String(value);
+                playBeep(850, 0.1);
+                executeTurnMovement(dicePlayerSelect.value, currentDie1, currentDie2, String(value));
+                resetKeypad();
             }
         }
 
@@ -2093,6 +2231,7 @@
         async function executeTurnMovement(roller, d1, d2, speedVal) {
             const p = roomData?.players?.[roller];
             if (!p) return;
+            if (!(await acquirePlayerLock(roller))) return;
             const isDouble = d1 === d2;
             let currentPos = p.position ?? 0;
             let inJail = !!p.inJail;
@@ -2120,14 +2259,9 @@
                     } else {
                         await updateDoc(roomRef, {
                             players: roomData.players,
-                            logs: [{
-                                time: new Date().toLocaleTimeString(),
-                                text: `${roller} failed Jail roll (${d1}+${d2}) — Attempt ${jailTurns}/3`,
-                                actor: roller,
-                                _ts: Date.now()
-                            }, ...(roomData.logs || [])]
+                            logs: [{ time: new Date().toLocaleTimeString(), text: `${roller} failed Jail roll (${d1}+${d2}) — Attempt ${jailTurns}/3`, actor: roller, _ts: Date.now() }, ...(roomData.logs || [])]
                         });
-                        spawnTargetedPopup("In Jail", `Attempt ${jailTurns}/3 failed. Pay $100 to leave instantly.`, "lock", "rose");
+                        spawnTargetedPopup("In Jail", `${roller} failed attempt ${jailTurns}/3.`, "lock", "rose");
                         return;
                     }
                 }
@@ -2140,21 +2274,18 @@
                         p.doublesCount = 0;
                         p.jailTurns = 0;
                         delete pendingMrMonopoly[roller];
+                        delete pendingDoubleRoll[roller];
                         await updateDoc(roomRef, {
                             players: roomData.players,
-                            logs: [{
-                                time: new Date().toLocaleTimeString(),
-                                text: `${roller} rolled 3 doubles in a row -> Sent to Jail!`,
-                                actor: roller,
-                                _ts: Date.now()
-                            }, ...(roomData.logs || [])]
+                            logs: [{ time: new Date().toLocaleTimeString(), text: `${roller} rolled 3 doubles in a row -> Sent to Jail!`, actor: roller, _ts: Date.now() }, ...(roomData.logs || [])]
                         });
                         spawnTargetedPopup("3 Doubles!", `${roller} was sent straight to Jail!`, "lock", "rose");
-                        applyTileToReferee(roller, 10);
                         return;
                     }
+                    pendingDoubleRoll[roller] = true;
                 } else {
                     doublesCount = 0;
+                    delete pendingDoubleRoll[roller];
                 }
             }
 
@@ -2167,48 +2298,39 @@
             }
 
             const moveSteps = d1 + d2 + ((speedVal >= '1' && speedVal <= '3') ? parseInt(speedVal, 10) : 0);
-            let finalPos = (currentPos + moveSteps) % 40;
-            if (finalPos < currentPos && !inJail) {
+            const firstStopPos = (currentPos + moveSteps) % 40;
+            if (firstStopPos < currentPos && !inJail) {
                 p.cash = Number(p.cash || 0) + 200;
                 passedGo = true;
             }
 
-            if (finalPos === 30) {
+            if (firstStopPos === 30) {
                 p.position = 10;
                 p.inJail = true;
                 p.doublesCount = 0;
                 delete pendingMrMonopoly[roller];
                 await updateDoc(roomRef, {
                     players: roomData.players,
-                    logs: [{
-                        time: new Date().toLocaleTimeString(),
-                        text: `${roller} rolled ${d1}+${d2} -> landed on Go to Jail`,
-                        actor: roller,
-                        _ts: Date.now()
-                    }, ...(roomData.logs || [])]
+                    logs: [{ time: new Date().toLocaleTimeString(), text: `${roller} landed on Go to Jail -> Sent to Jail!`, actor: roller, _ts: Date.now() }, ...(roomData.logs || [])]
                 });
                 applyTileToReferee(roller, 10);
                 return;
             }
 
-            if (speedVal === 'mr_m' && !inJail) {
-                pendingMrMonopoly[roller] = true;
-            }
+            if (speedVal === 'mr_m' && !inJail) pendingMrMonopoly[roller] = true;
 
-            p.position = finalPos;
+            p.position = firstStopPos;
             p.inJail = inJail;
-            const log = {
-                time: new Date().toLocaleTimeString(),
-                text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[finalPos].name}${passedGo ? ' (+$200 Passed GO)' : ''}${pendingMrMonopoly[roller] ? ' (Mr. M queued after action)' : ''}`,
-                actor: roller,
-                _ts: Date.now()
-            };
-            await updateDoc(roomRef, { players: roomData.players, logs: [log, ...(roomData.logs || [])] });
-            applyTileToReferee(roller, finalPos);
-            if (isDouble && !inJail) {
-                resetKeypad();
-                spawnTargetedPopup("Doubles!", `${roller} rolled doubles (${doublesCount}/3)! Roll again after acting.`, "casino", "emerald");
-            }
+            await updateDoc(roomRef, {
+                players: roomData.players,
+                logs: [{
+                    time: new Date().toLocaleTimeString(),
+                    text: `${roller} rolled ${d1}+${d2}${speedVal ? ` + Speed (${speedVal})` : ''} -> moved to ${BOARD_TILES[firstStopPos].name}${passedGo ? ' (+$200 Passed GO)' : ''}`,
+                    actor: roller,
+                    _ts: Date.now()
+                }, ...(roomData.logs || [])]
+            });
+            applyTileToReferee(roller, firstStopPos);
         }
 
         // PC Keyboard-Only Shortcuts Listener
@@ -2374,7 +2496,6 @@
                 opt.value = "";
                 opt.textContent = "-- None Available --";
                 opt.disabled = true;
-                opt.selected = true;
                 txPropertySelect.appendChild(opt);
                 txAmountInput.value = 0;
             } else {
@@ -2419,8 +2540,6 @@
                     if (propObj && propObj.rents) {
                         txAmountInput.value = propObj.rents[info.level] !== undefined ? propObj.rents[info.level] : propObj.rents[0];
                     }
-                } else {
-                    txAmountInput.value = 0;
                 }
             } else if (action === 'build') {
                 targetPropertyCol.classList.remove('hidden');
@@ -2432,7 +2551,7 @@
                 const currentLevel = info ? info.level : 0;
                 const levelDiff = Math.max(0.5, chosenLevel - currentLevel);
                 const houseBase = propObj ? propObj.housePrice : 100;
-                txAmountInput.value = propObj ? Math.round(levelDiff * houseBase) : 0;
+                txAmountInput.value = Math.round(levelDiff * houseBase);
             } else if (action === 'player_loan' || action === 'repay_player_loan') {
                 targetPropertyCol.classList.add('hidden');
                 targetBuildingCol.classList.add('hidden');
@@ -2512,7 +2631,6 @@
                             _ts: Date.now()
                         }, ...(roomData.logs || [])]
                     });
-                    spawnTargetedPopup("Mr. Monopoly", `Now resolve action at ${BOARD_TILES[mrNext].name}.`, "casino", "amber");
                     applyTileToReferee(actingPlayer, mrNext);
                 }
             }
@@ -2552,19 +2670,17 @@
         document.getElementById('btnCloseAdminModal').onclick = () => adminModal.classList.add('hidden');
 
         document.getElementById('btnUndoLastAction').onclick = async () => {
-            const hist = roomData?.history || [];
-            if (hist.length === 0) {
-                spawnTargetedPopup("Nothing to Undo", "No previous snapshots saved.", "info", "amber");
-                return;
-            }
-            const [latest, ...rest] = hist;
+            const history = Array.isArray(roomData?.history) ? [...roomData.history] : [];
+            if (history.length === 0) return spawnTargetedPopup("Nothing to Undo", "No previous actions saved yet.", "info", "amber");
+            const last = history.shift();
             await updateDoc(roomRef, {
-                players: latest.players,
-                logs: latest.logs,
-                history: rest
+                players: last.players,
+                logs: last.logs,
+                debts: last.debts || [],
+                history
             });
             adminModal.classList.add('hidden');
-            spawnTargetedPopup("Undone", "Reverted to the previous game state.", "undo", "emerald");
+            spawnTargetedPopup("Action Undone", "Reverted to the previous game state.", "undo", "emerald");
         };
 
         function syncAdminInputs() {
@@ -2620,18 +2736,18 @@
             updatePropertyDropdown();
             syncDiceTurnState();
             updateSpeedDieUnlockButton();
+            updateAutoTurnUI();
         });
 
         function syncDiceTurnState() {
             const activeRoller = dicePlayerSelect.value;
-            const p = roomData.players[activeRoller];
+            const p = roomData?.players?.[activeRoller];
             if (!p) return;
 
             if (p.inJail) {
                 jailStatusIndicator.classList.remove('hidden');
-                jailStatusIndicator.textContent = `In Jail (${p.jailTurns || 0}/3)`;
                 btnPayJailBail.classList.remove('hidden');
-                turnPlayerStatus.textContent = `${activeRoller} is in Jail (${p.jailTurns || 0}/3 rolls used)`;
+                turnPlayerStatus.textContent = `${activeRoller} is in Jail (Attempt ${p.jailTurns || 0}/3)`;
             } else {
                 jailStatusIndicator.classList.add('hidden');
                 btnPayJailBail.classList.add('hidden');
@@ -2643,7 +2759,7 @@
         dicePlayerSelect.onchange = () => {
             syncDiceTurnState();
             updateSpeedDieUnlockButton();
-            const p = roomData.players[dicePlayerSelect.value];
+            const p = roomData?.players?.[dicePlayerSelect.value];
             if (p) manualTileSelect.value = p.position || 0;
         };
 
@@ -2652,7 +2768,7 @@
             const myRole = roomData.players[currentUser]?.role || (isMasterAdmin ? 'Host / Admin' : 'Player');
             userRoleBadge.textContent = `${currentUser} (${myRole})`;
 
-            const playersList = Object.keys(roomData.players || {});
+            const playersList = getOrderedPlayers();
             const eligiblePlayers = isMasterAdmin ? playersList : (playersList.includes(currentUser) ? [currentUser] : playersList);
             const prevActor = txPlayerSelect.value;
 
@@ -2776,7 +2892,7 @@
         }
 
         document.getElementById('btnOpenShareModal').onclick = () => {
-            const joinLink = `https://sepal-vip.github.io/vip-games/g-mono/tracker?code=${encodeURIComponent(roomCode)}`;
+            const joinLink = `https://sepal-vip.github.io/vip-games/g-mono/tracker.html?code=${encodeURIComponent(roomCode)}`;
             document.getElementById('shareModalCodeDisplay').textContent = roomCode;
             const qrContainer = document.getElementById('qrCodeContainer');
             qrContainer.innerHTML = '';
@@ -2796,7 +2912,7 @@
 
         // Build count.html share URL for auto-extraction in add.html
         function buildCountShareUrl(playerName, pData, matchDocId) {
-            const base = `https://sepal-vip.github.io/vip-games/g-mono/count.html`;
+            const base = `${window.location.origin}/g-mono/count.html`;
             const params = new URLSearchParams();
             const propPairs = [];
             const specials = [];
@@ -2868,7 +2984,9 @@
                 const isGuest = mappedVal === '__CUSTOM__';
                 const finalName = isGuest ? name : mappedVal;
                 const props = p.properties || [];
-                const ownedCities = props.map(pr => typeof pr === 'string' ? pr : pr.name);
+                const allPropNames = props.map(pr => typeof pr === 'string' ? pr : pr.name);
+                const stationNames = allPropNames.filter(n => COUNT_STATION_NAMES.includes(n) || COUNT_UTILITY_NAMES.includes(n));
+                const ownedCities = allPropNames.filter(n => !COUNT_STATION_NAMES.includes(n) && !COUNT_UTILITY_NAMES.includes(n));
                 const netEarnings = Number(p.cash || 0) - Number(p.loans || 0) - Number(p.payLaterDebt || 0);
                 return {
                     name: finalName,
@@ -2877,7 +2995,7 @@
                     cash: netEarnings,
                     earnings: netEarnings,
                     cities: ownedCities.length,
-                    stations: ownedCities.filter(n => COUNT_STATION_NAMES.includes(n) || COUNT_UTILITY_NAMES.includes(n)).length,
+                    stations: stationNames.length,
                     ownedCities,
                     scoreUrl: buildCountShareUrl(finalName, p, matchDocId)
                 };

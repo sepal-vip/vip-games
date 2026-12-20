@@ -87,9 +87,12 @@
                     <textarea id="bulkTextInput" rows="14" spellcheck="false" placeholder="// One command per line. Short name prefixes work!
 r m 4 5
 b m vadodara 50
-p m d 150
+p m d 150 50 50
 h m vadodara 5
 pl d m 300
+biou m 500
+bail m
+call m 10
 c m 200"
                         class="w-full bg-slate-950/80 border border-slate-800 rounded-2xl p-4 text-xs text-amber-400 leading-relaxed font-mono focus:outline-none focus:border-amber-500 custom-scroll shadow-inner resize-y"></textarea>
                 </div>
@@ -160,8 +163,8 @@ c m 200"
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Roll Dice</td>
                                 <td><code>r &lt;player&gt; &lt;d1&gt; &lt;d2&gt; [speed]</code></td>
-                                <td><code>r m 4 5</code></td>
-                                <td class="text-slate-400">Moves player forward (adds +$200 if passing GO; optional speed: 1-3, bus, mr_m).</td>
+                                <td><code>r m 4 5 mr_m</code></td>
+                                <td class="text-slate-400">Moves player forward (+$200 GO; 3 doubles = Jail; 3 failed jail rolls = $50 fine; speed: 1-3, bus, mr_m).</td>
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Buy Property</td>
@@ -171,9 +174,9 @@ c m 200"
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Pay Rent</td>
-                                <td><code>p &lt;payer&gt; &lt;receiver&gt; &lt;amt&gt;</code></td>
-                                <td><code>p m d 150</code></td>
-                                <td class="text-slate-400">Transfers rent from payer to receiver.</td>
+                                <td><code>p &lt;payer&gt; &lt;receiver&gt; &lt;amt&gt; [cash] [later]</code></td>
+                                <td><code>p m d 150 50 50</code></td>
+                                <td class="text-slate-400">3-way split: cash + pay later (debt to landlord) + remainder as bank loan.</td>
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Build / Upgrade</td>
@@ -191,7 +194,7 @@ c m 200"
                                 <td class="py-2.5 font-bold text-amber-400">Bank Loan</td>
                                 <td><code>l &lt;player&gt; &lt;amt&gt;</code></td>
                                 <td><code>l m 500</code></td>
-                                <td class="text-slate-400">Adds cash and increases bank loan debt.</td>
+                                <td class="text-slate-400">Adds cash and logs directional debt (<code>Player -&gt; Bank</code>).</td>
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Repay Bank</td>
@@ -203,19 +206,37 @@ c m 200"
                                 <td class="py-2.5 font-bold text-amber-400">Player Loan</td>
                                 <td><code>pl &lt;borrower&gt; &lt;lender&gt; &lt;amt&gt;</code></td>
                                 <td><code>pl m d 300</code></td>
-                                <td class="text-slate-400">Lender pays borrower and borrower records loan debt.</td>
+                                <td class="text-slate-400">Lender pays borrower and logs directional debt (<code>Borrower -&gt; Lender</code>).</td>
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Repay Player</td>
                                 <td><code>rpl &lt;borrower&gt; &lt;lender&gt; &lt;amt&gt;</code></td>
                                 <td><code>rpl m d 300</code></td>
-                                <td class="text-slate-400">Borrower repays lender and clears loan debt.</td>
+                                <td class="text-slate-400">Borrower repays lender and clears directional debt.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-bold text-amber-400">Bank IOU (IRL)</td>
+                                <td><code>biou &lt;player&gt; &lt;amt&gt;</code></td>
+                                <td><code>biou m 500</code></td>
+                                <td class="text-slate-400">Logs <code>Bank -&gt; Player</code> when the physical bank is low on cash.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-bold text-amber-400">Jail Bail ($100)</td>
+                                <td><code>bail &lt;player&gt;</code></td>
+                                <td><code>bail m</code></td>
+                                <td class="text-slate-400">Pays $100 instant bail and releases player from Jail.</td>
+                            </tr>
+                            <tr>
+                                <td class="py-2.5 font-bold text-amber-400">Collect / Pay All</td>
+                                <td><code>call|pall &lt;player&gt; &lt;amt&gt;</code></td>
+                                <td><code>call m 10</code></td>
+                                <td class="text-slate-400">Birthday (+$10 from all) or Chairman (-$50 to all).</td>
                             </tr>
                             <tr>
                                 <td class="py-2.5 font-bold text-amber-400">Tax / Fine</td>
                                 <td><code>fee &lt;player&gt; &lt;amt&gt;</code></td>
-                                <td><code>fee m 100</code></td>
-                                <td class="text-slate-400">Deducts cash for tax, jail bail, or card fine.</td>
+                                <td><code>fee m 20</code></td>
+                                <td class="text-slate-400">Deducts cash for tax, drunk driving fine ($20), or card fee.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -332,7 +353,7 @@ c m 200"
         });
 
         document.getElementById('btnLoadExample').onclick = () => {
-            bulkTextInput.value = `// TTG Batch Demo Execution\nr m 3 5\nb m vadodara 120\nr d 4 4\np d m 40\nh m vadodara 1\npl d m 200\nc m 200`;
+            bulkTextInput.value = `// TTG Batch Demo Execution\nr m 3 5\nb m vadodara 120\nr d 4 4\np d m 40\nh m vadodara 1\npl d m 200\nbiou m 500\ncall m 10\nc m 200`;
             bulkTextInput.dispatchEvent(new Event('input'));
         };
 
@@ -354,9 +375,38 @@ c m 200"
             return BOARD_PROPERTIES.find(p => p.name.toLowerCase().replace(/[^a-z0-9]/g, '').startsWith(cleanTarget)) || null;
         }
 
-        function parseBatchCommands(rawText, basePlayers) {
+        function upsertDirectionalDebt(debtsList, from, to, delta) {
+            const list = Array.isArray(debtsList) ? [...debtsList] : [];
+            const idx = list.findIndex(d => d.from === from && d.to === to);
+            if (idx >= 0) {
+                list[idx] = { ...list[idx], amount: Number(list[idx].amount || 0) + Number(delta || 0) };
+                if (list[idx].amount <= 0) list.splice(idx, 1);
+            } else if (delta > 0) {
+                list.push({ from, to, amount: Number(delta) });
+            }
+            return list;
+        }
+
+        function resolveMrMonopolyDestination(startPos, players) {
+            const isOwned = (propName) => Object.values(players).some(pl =>
+                (pl.properties || []).some(pr => (typeof pr === 'string' ? pr : pr.name) === propName)
+            );
+            for (let i = 1; i <= 40; i++) {
+                const idx = (startPos + i) % 40;
+                const tile = BOARD_TILES[idx];
+                if (tile.type === 'prop' && !isOwned(tile.name)) return idx;
+            }
+            for (let i = 1; i <= 40; i++) {
+                const idx = (startPos + i) % 40;
+                if (BOARD_TILES[idx].type === 'prop') return idx;
+            }
+            return startPos;
+        }
+
+        function parseBatchCommands(rawText, basePlayers, baseDebts = []) {
             const lines = rawText.split('\n');
             const players = JSON.parse(JSON.stringify(basePlayers));
+            let debts = JSON.parse(JSON.stringify(baseDebts || []));
             const newLogs = [];
             const previewItems = [];
             let errorCount = 0;
@@ -378,20 +428,78 @@ c m 200"
 
                         if (!player || isNaN(d1) || isNaN(d2)) throw new Error(`Use: r <player> <d1> <d2> [speed]`);
 
-                        let currentPos = players[player].position || 0;
+                        const pObj = players[player];
+                        const isDouble = d1 === d2;
+                        let currentPos = pObj.position || 0;
+                        let inJail = !!pObj.inJail;
+                        let jailTurns = Number(pObj.jailTurns || 0);
+                        let doublesCount = Number(pObj.doublesCount || 0);
+
+                        if (inJail) {
+                            if (isDouble) {
+                                inJail = false;
+                                jailTurns = 0;
+                                doublesCount = 0;
+                                currentPos = 10;
+                            } else {
+                                jailTurns += 1;
+                                pObj.jailTurns = jailTurns;
+                                if (jailTurns >= 3) {
+                                    pObj.cash = Number(pObj.cash || 0) - 50;
+                                    inJail = false;
+                                    jailTurns = 0;
+                                    currentPos = 10;
+                                } else {
+                                    const log = `${player} failed Jail roll (${d1}+${d2}) — Attempt ${jailTurns}/3`;
+                                    newLogs.push(log);
+                                    previewItems.push({ line: lineNum, text: log, valid: true });
+                                    return;
+                                }
+                            }
+                        } else if (isDouble) {
+                            doublesCount += 1;
+                            if (doublesCount >= 3) {
+                                pObj.position = 10;
+                                pObj.inJail = true;
+                                pObj.doublesCount = 0;
+                                pObj.jailTurns = 0;
+                                const log = `${player} rolled 3 doubles in a row -> Sent to Jail!`;
+                                newLogs.push(log);
+                                previewItems.push({ line: lineNum, text: log, valid: true });
+                                return;
+                            }
+                        } else {
+                            doublesCount = 0;
+                        }
+
+                        pObj.doublesCount = doublesCount;
+                        pObj.jailTurns = jailTurns;
+
                         let steps = d1 + d2;
                         if (speed && ['1', '2', '3'].includes(speed)) steps += parseInt(speed, 10);
                         let nextPos = (currentPos + steps) % 40;
+                        let passedGo = false;
 
-                        if (nextPos < currentPos) players[player].cash = Number(players[player].cash || 0) + 200;
+                        if (nextPos < currentPos && !inJail) {
+                            pObj.cash = Number(pObj.cash || 0) + 200;
+                            passedGo = true;
+                        }
                         if (nextPos === 30) {
                             nextPos = 10;
-                            players[player].inJail = true;
+                            inJail = true;
+                            pObj.doublesCount = 0;
                         }
-                        players[player].position = nextPos;
+                        pObj.position = nextPos;
+                        pObj.inJail = inJail;
                         const destTile = BOARD_TILES[nextPos];
 
-                        const log = `${player} rolled ${d1}+${d2}${speed ? ` + Speed (${speed})` : ''} -> moved to ${destTile ? destTile.name : `tile ${nextPos}`}`;
+                        let log = `${player} rolled ${d1}+${d2}${speed ? ` + Speed (${speed})` : ''} -> moved to ${destTile ? destTile.name : `tile ${nextPos}`}${passedGo ? ' (+$200 Passed GO)' : ''}`;
+                        if (speed === 'mr_m' && !inJail) {
+                            const mrNext = resolveMrMonopolyDestination(nextPos, players);
+                            if (mrNext < nextPos) pObj.cash = Number(pObj.cash || 0) + 200;
+                            pObj.position = mrNext;
+                            log += ` -> Mr. M to ${BOARD_TILES[mrNext].name}`;
+                        }
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
                     } else if (op === 'b') {
@@ -406,6 +514,7 @@ c m 200"
 
                         players[player].cash = Number(players[player].cash || 0) - cashPaid;
                         players[player].loans = Number(players[player].loans || 0) + loanAdded;
+                        if (loanAdded > 0) debts = upsertDirectionalDebt(debts, player, "Bank", loanAdded);
                         players[player].properties = players[player].properties || [];
                         players[player].properties.push({ name: prop.name, level: 0 });
 
@@ -416,11 +525,25 @@ c m 200"
                         const payer = matchPlayerName(parts[1], players);
                         const payee = matchPlayerName(parts[2], players);
                         const amt = parseFloat(parts[3]);
-                        if (!payer || !payee || isNaN(amt)) throw new Error(`Use: p <payer> <receiver> <amt>`);
+                        if (!payer || !payee || isNaN(amt)) throw new Error(`Use: p <payer> <receiver> <amt> [cashPaid] [payLater]`);
 
-                        players[payer].cash = Number(players[payer].cash || 0) - amt;
-                        players[payee].cash = Number(players[payee].cash || 0) + amt;
-                        const log = `${payer} paid $${amt} rent to ${payee}`;
+                        const hasSplit = parts[4] !== undefined;
+                        const cashPaid = hasSplit ? Math.max(0, Math.min(amt, parseFloat(parts[4]) || 0)) : amt;
+                        const payLater = hasSplit && parts[5] !== undefined ? Math.max(0, Math.min(amt - cashPaid, parseFloat(parts[5]) || 0)) : 0;
+                        const loanAdded = hasSplit ? Math.max(0, amt - cashPaid - payLater) : 0;
+
+                        players[payer].cash = Number(players[payer].cash || 0) - cashPaid;
+                        players[payee].cash = Number(players[payee].cash || 0) + (cashPaid + loanAdded);
+                        if (loanAdded > 0) {
+                            players[payer].loans = Number(players[payer].loans || 0) + loanAdded;
+                            debts = upsertDirectionalDebt(debts, payer, "Bank", loanAdded);
+                        }
+                        if (payLater > 0) {
+                            players[payer].payLaterDebt = Number(players[payer].payLaterDebt || 0) + payLater;
+                            players[payee].payLaterOwed = Number(players[payee].payLaterOwed || 0) + payLater;
+                            debts = upsertDirectionalDebt(debts, payer, payee, payLater);
+                        }
+                        const log = `${payer} paid $${amt} rent to ${payee}` + (hasSplit ? ` ($${cashPaid} cash + $${payLater} later + $${loanAdded} loan)` : '');
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
                     } else if (op === 'h') {
@@ -468,7 +591,8 @@ c m 200"
 
                         players[player].cash = Number(players[player].cash || 0) + amt;
                         players[player].loans = Number(players[player].loans || 0) + amt;
-                        const log = `${player} took $${amt} bank loan`;
+                        debts = upsertDirectionalDebt(debts, player, "Bank", amt);
+                        const log = `${player} took $${amt} bank loan (${player} -> Bank)`;
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
                     } else if (op === 'rl') {
@@ -478,6 +602,7 @@ c m 200"
 
                         players[player].cash = Number(players[player].cash || 0) - amt;
                         players[player].loans = Math.max(0, Number(players[player].loans || 0) - amt);
+                        debts = upsertDirectionalDebt(debts, player, "Bank", -amt);
                         const log = `${player} repaid $${amt} bank loan`;
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
@@ -490,7 +615,8 @@ c m 200"
                         players[lender].cash = Number(players[lender].cash || 0) - amt;
                         players[borrower].cash = Number(players[borrower].cash || 0) + amt;
                         players[borrower].loans = Number(players[borrower].loans || 0) + amt;
-                        const log = `${borrower} borrowed $${amt} from ${lender}`;
+                        debts = upsertDirectionalDebt(debts, borrower, lender, amt);
+                        const log = `${borrower} borrowed $${amt} from ${lender} (${borrower} -> ${lender})`;
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
                     } else if (op === 'rpl') {
@@ -502,7 +628,59 @@ c m 200"
                         players[borrower].cash = Number(players[borrower].cash || 0) - amt;
                         players[lender].cash = Number(players[lender].cash || 0) + amt;
                         players[borrower].loans = Math.max(0, Number(players[borrower].loans || 0) - amt);
+                        debts = upsertDirectionalDebt(debts, borrower, lender, -amt);
                         const log = `${borrower} repaid $${amt} loan to ${lender}`;
+                        newLogs.push(log);
+                        previewItems.push({ line: lineNum, text: log, valid: true });
+                    } else if (op === 'biou') {
+                        const player = matchPlayerName(parts[1], players);
+                        const amt = parseFloat(parts[2]);
+                        if (!player || isNaN(amt)) throw new Error(`Use: biou <player> <amt>`);
+
+                        debts = upsertDirectionalDebt(debts, "Bank", player, amt);
+                        const log = `IRL IOU logged: Bank -> ${player} ($${amt})`;
+                        newLogs.push(log);
+                        previewItems.push({ line: lineNum, text: log, valid: true });
+                    } else if (op === 'bail') {
+                        const player = matchPlayerName(parts[1], players);
+                        if (!player) throw new Error(`Use: bail <player>`);
+
+                        players[player].cash = Number(players[player].cash || 0) - 100;
+                        players[player].inJail = false;
+                        players[player].jailTurns = 0;
+                        const log = `${player} paid $100 instant bail to leave Jail`;
+                        newLogs.push(log);
+                        previewItems.push({ line: lineNum, text: log, valid: true });
+                    } else if (op === 'call') {
+                        const player = matchPlayerName(parts[1], players);
+                        const amt = parseFloat(parts[2]);
+                        if (!player || isNaN(amt)) throw new Error(`Use: call <player> <amt>`);
+
+                        let total = 0;
+                        Object.keys(players).forEach(other => {
+                            if (other !== player) {
+                                players[other].cash = Number(players[other].cash || 0) - amt;
+                                total += amt;
+                            }
+                        });
+                        players[player].cash = Number(players[player].cash || 0) + total;
+                        const log = `${player} collected $${total} ($${amt} each) from other players`;
+                        newLogs.push(log);
+                        previewItems.push({ line: lineNum, text: log, valid: true });
+                    } else if (op === 'pall') {
+                        const player = matchPlayerName(parts[1], players);
+                        const amt = parseFloat(parts[2]);
+                        if (!player || isNaN(amt)) throw new Error(`Use: pall <player> <amt>`);
+
+                        let total = 0;
+                        Object.keys(players).forEach(other => {
+                            if (other !== player) {
+                                players[other].cash = Number(players[other].cash || 0) + amt;
+                                total += amt;
+                            }
+                        });
+                        players[player].cash = Number(players[player].cash || 0) - total;
+                        const log = `${player} paid $${total} ($${amt} each) to other players`;
                         newLogs.push(log);
                         previewItems.push({ line: lineNum, text: log, valid: true });
                     } else if (op === 'fee') {
@@ -523,14 +701,14 @@ c m 200"
                 }
             });
 
-            return { players, newLogs, previewItems, errorCount };
+            return { players, debts, newLogs, previewItems, errorCount };
         }
 
         document.getElementById('btnDryRun').onclick = async () => {
             await fetchRoom();
             if (!liveRoomData || !liveRoomData.players) return alert("Failed to fetch room state.");
 
-            const { previewItems, errorCount } = parseBatchCommands(bulkTextInput.value, liveRoomData.players);
+            const { previewItems, errorCount } = parseBatchCommands(bulkTextInput.value, liveRoomData.players, liveRoomData.debts || []);
             const container = document.getElementById('previewLogContainer');
             container.innerHTML = '';
 
@@ -550,7 +728,7 @@ c m 200"
             if (!raw) return alert("Please enter at least one command.");
 
             await fetchRoom();
-            const { players, newLogs, errorCount } = parseBatchCommands(raw, liveRoomData.players);
+            const { players, debts, newLogs, errorCount } = parseBatchCommands(raw, liveRoomData.players, liveRoomData.debts || []);
 
             if (errorCount > 0) {
                 if (!confirm(`Your input has ${errorCount} syntax error(s). Do you still want to execute the valid lines?`)) return;
@@ -567,6 +745,7 @@ c m 200"
 
             await updateDoc(roomRef, {
                 players: players,
+                debts: debts,
                 logs: [...commitLogs, ...(liveRoomData.logs || [])]
             });
 
@@ -578,16 +757,20 @@ c m 200"
             const promptText = `Convert the following Monopoly game notes or voice transcript into Text-To-Game (TTG) commands. Output ONLY one command per line with no extra commentary.
 
 COMMANDS:
-- r <player> <d1> <d2> [1|2|3|bus|mr_m]  -> Roll dice & move
+- r <player> <d1> <d2> [1|2|3|bus|mr_m]  -> Roll dice & move (3 doubles = Jail, 3 failed jail rolls = $50 fine)
 - b <player> <property> [cashPaid]        -> Buy property (remaining cost becomes bank loan)
-- p <payer> <receiver> <amount>           -> Pay rent
+- p <payer> <receiver> <amt> [cash] [later] -> Pay rent (3-way split: cash + pay later + bank loan)
 - h <player> <property> <1|2|2.5|3|4|5>   -> Build/upgrade (2.5 = Motel, 5 = Hotel)
 - c <player> <amount>                     -> Collect money from Bank
-- l <player> <amount>                     -> Take bank loan
+- l <player> <amount>                     -> Take bank loan (Player -> Bank)
 - rl <player> <amount>                    -> Repay bank loan
-- pl <borrower> <lender> <amount>         -> Borrow money from another player
+- pl <borrower> <lender> <amount>         -> Borrow money from another player (Borrower -> Lender)
 - rpl <borrower> <lender> <amount>        -> Repay loan to another player
-- fee <player> <amount>                   -> Pay tax, jail fee, or card fine
+- biou <player> <amount>                  -> Log IRL Bank IOU (Bank -> Player)
+- bail <player>                           -> Pay $100 instant bail to leave Jail
+- call <player> <amount>                  -> Collect amount from every other player (e.g. Birthday)
+- pall <player> <amount>                  -> Pay amount to every other player (e.g. Chairman)
+- fee <player> <amount>                   -> Pay tax, drunk driving fine ($20), or card fee
 
 BOARD PROPERTIES:
 Guwahati, Bhubaneswar, Panaji, Agra, Vadodara, Ludhiana, Patna, Bhopal, Indore, Nagpur, Kochi, Lucknow, Chandigarh, Jaipur, Pune, Hyderabad, Ahmedabad, Kolkata, Chennai, Bengaluru, Delhi, Mumbai, Station 1 (Chennai Central), Station 2 (Howrah), Station 3 (New Delhi), Station 4 (CSMT), Electric Company, Water Works.`;
